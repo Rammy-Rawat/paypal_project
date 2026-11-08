@@ -1,0 +1,167 @@
+[
+  {
+    "id": "prev_session_881",
+    "project_id": "proj_001",
+    "milestone_id": "ms_002",
+    "project_title": "AI Payment Gateway & Intelligence Dashboard",
+    "version": "v1.2.0-rc2",
+    "seller_id": "usr_mock_001",
+    "seller_name": "A. Raha (Raha Digital Systems)",
+    "client_name": "Nexus Labs Inc.",
+    "client_email": "billing@nexuslabs.io",
+    "session_token": "tok_live_demo_881",
+    "status": "active",
+    "created_at": "2026-11-07T08:00:00Z",
+    "expires_at": "2026-11-09T08:00:00Z",
+    "access_count": 8,
+    "last_accessed_at": "2026-11-07T09:30:00Z",
+    "allowed_parts": {
+      "interactive_preview": true,
+      "documentation": true,
+      "source_inspection_requestable": true
+    },
+    "watermark_text": "NEXUS LABS INC. • REF: PM-2026-002 • PREVIEW SESSION #881 • PAYMIND ZERO-TRUST DELIVERY",
+    "preview_content": {
+      "type": "web_app",
+      "title": "Interactive Milestone 2 Preview Application",
+      "description": "Sandboxed client preview environment. Features simulated PayPal checkout button, webhook status monitor, and risk scoring interface.",
+      "entry_html": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"UTF-8\">\n  <title>PayMind Client Deliverable Preview</title>\n  <style>\n    body { font-family: -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif; background: #0b1120; color: #f1f5f9; padding: 24px; margin: 0; }\n    .card { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 20px; margin-bottom: 16px; }\n    h2 { margin-top: 0; color: #38bdf8; font-size: 18px; }\n    .status { display: inline-block; padding: 4px 10px; border-radius: 9999px; font-size: 12px; font-weight: 600; background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3); }\n    .btn { background: #0284c7; color: white; border: none; padding: 10px 18px; border-radius: 8px; font-weight: 600; cursor: pointer; }\n    .btn:hover { background: #0369a1; }\n    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }\n    .log-box { background: #020617; border: 1px solid #1e293b; border-radius: 8px; padding: 12px; font-family: monospace; font-size: 12px; color: #94a3b8; height: 120px; overflow-y: auto; }\n  </style>\n</head>\n<body>\n  <div class=\"card\">\n    <div style=\"display:flex; justify-content:space-between; align-items:center;\">\n      <h2>Client Milestone 2: PayPal Checkout & Webhook Monitor</h2>\n      <span class=\"status\">Sandbox Active</span>\n    </div>\n    <p style=\"font-size: 13px; color: #94a3b8; margin: 8px 0 16px 0;\">This interactive application is running inside a secure, zero-trust isolated iframe container.</p>\n    <div class=\"grid\">\n      <div style=\"background:#0f172a; padding:16px; border-radius:8px; border:1px solid #1e293b;\">\n        <h4 style=\"margin:0 0 8px 0; color:#e2e8f0; font-size:14px;\">Simulate Order Creation</h4>\n        <p style=\"font-size:12px; color:#64748b; margin-bottom:12px;\">Amount: USD 1,200.00 (Milestone 2)</p>\n        <button class=\"btn\" onclick=\"triggerTest()\">Execute Sandbox Checkout</button>\n      </div>\n      <div style=\"background:#0f172a; padding:16px; border-radius:8px; border:1px solid #1e293b;\">\n        <h4 style=\"margin:0 0 8px 0; color:#e2e8f0; font-size:14px;\">Server Event Dispatcher</h4>\n        <div id=\"log\" class=\"log-box\">[18:30:12] Ready for client demonstration tests...<br>[18:30:14] Listening for PayPal Webhook event: PAYMENT.CAPTURE.COMPLETED</div>\n      </div>\n    </div>\n  </div>\n  <script>\n    function triggerTest() {\n      const log = document.getElementById('log');\n      const time = new Date().toLocaleTimeString();\n      log.innerHTML += '<br><span style=\"color:#38bdf8;\">[' + time + '] POST /api/paypal/create-order -> Order ID: SANDBOX-ORD-44910283 (CREATED)</span>';\n      log.scrollTop = log.scrollHeight;\n    }\n  </script>\n</body>\n</html>",
+      "read_only_files": [
+        {
+          "path": "src/services/paypal/orders.ts",
+          "language": "typescript",
+          "content": "// PayMind Secure Deliverable Preview\n// Note: Sensitive client secrets and private credentials are stripped\nimport { getCachedAccessToken } from \"./auth\";\n\nexport async function createMilestoneOrder(milestoneId: string, amount: number, currency = \"USD\") {\n  const token = await getCachedAccessToken();\n  const res = await fetch(\"https://api-m.sandbox.paypal.com/v2/checkout/orders\", {\n    method: \"POST\",\n    headers: {\n      \"Authorization\": `Bearer ${token}`,\n      \"Content-Type\": \"application/json\",\n      \"PayPal-Request-Id\": `paymind-req-${milestoneId}`,\n    },\n    body: JSON.stringify({\n      intent: \"CAPTURE\",\n      purchase_units: [\n        {\n          reference_id: milestoneId,\n          amount: {\n            currency_code: currency,\n            value: amount.toFixed(2),\n          },\n        },\n      ],\n    }),\n  });\n  return res.json();\n}",
+          "size_bytes": 840,
+          "sha256": "3b9a7c2d1e0f8a9b7c6d5e4f3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b"
+        },
+        {
+          "path": "src/services/paypal/webhook.ts",
+          "language": "typescript",
+          "content": "// Webhook HMAC signature verification\nimport { verifySignature } from \"./crypto\";\n\nexport async function handleWebhookEvent(headers: Headers, rawBody: string) {\n  const signature = headers.get(\"PAYPAL-TRANSMISSION-SIG\");\n  const authAlgo = headers.get(\"PAYPAL-AUTH-ALGO\");\n  const certUrl = headers.get(\"PAYPAL-CERT-URL\");\n  \n  const isValid = await verifySignature({ signature, authAlgo, certUrl, rawBody });\n  if (!isValid) {\n    throw new Error(\"Invalid PayPal webhook signature: Event rejected.\");\n  }\n  return { status: \"VERIFIED\", processed: true };\n}",
+          "size_bytes": 620,
+          "sha256": "7e6f5a4b3c2d1e0f9a8b7c6d5e4f3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f"
+        }
+      ]
+    },
+    "source_inspection": {
+      "enabled": false,
+      "seller_authorized": true,
+      "client_accepted_terms": false,
+      "terms_text": "Mutual Source-Code Inspection Agreement: The client agrees that source code viewed in this portal is proprietary intellectual property of the seller provided strictly for functional verification. Viewing code does not convey copyright or license ownership until milestone payment and final contractual handover are complete. Browser-based display cannot technically prevent manual copying, photos, or transcription; both parties acknowledge and accept this limitation.",
+      "seller_authorized_at": "2026-11-08T07:24:38.016Z"
+    },
+    "demonstration": {
+      "id": "demo_conf_001",
+      "summary": "Live milestone 2 demonstration covering PayPal Orders v2 creation, sandboxed checkout, and webhook HMAC verification.",
+      "seller_confirmed": true,
+      "seller_confirmed_at": "2026-11-03T16:00:00Z",
+      "client_confirmed": false,
+      "requirements": [
+        {
+          "id": "REQ-01",
+          "title": "PayPal Orders v2 server-side creation & capture",
+          "status": "accepted",
+          "feedback": "Tested with sandbox personal account, capture completes cleanly without client-side secrets."
+        },
+        {
+          "id": "REQ-02",
+          "title": "Webhook HMAC signature validation & idempotency",
+          "status": "accepted",
+          "feedback": "Simulated event delivered; verified in webhook transaction log."
+        },
+        {
+          "id": "REQ-03",
+          "title": "Zero-trust client preview isolation & watermark",
+          "status": "accepted",
+          "feedback": ""
+        }
+      ]
+    },
+    "audit_logs": [
+      {
+        "timestamp": "2026-11-03T10:00:00Z",
+        "action": "PREVIEW_SESSION_CREATED",
+        "actor": "seller",
+        "actor_name": "A. Raha",
+        "details": "Generated 48-hour secure preview token for Nexus Labs Inc."
+      },
+      {
+        "timestamp": "2026-11-03T14:15:20Z",
+        "action": "PREVIEW_ACCESSED",
+        "actor": "client",
+        "actor_name": "Nexus Labs Billing",
+        "details": "Authenticated via session token tok_live_demo_881."
+      },
+      {
+        "timestamp": "2026-11-03T14:25:00Z",
+        "action": "REQUIREMENT_ACCEPTED",
+        "actor": "client",
+        "actor_name": "Nexus Labs Billing",
+        "details": "Marked REQ-01 as accepted."
+      },
+      {
+        "timestamp": "2026-11-03T16:00:00Z",
+        "action": "DEMONSTRATION_CONFIRMED",
+        "actor": "seller",
+        "actor_name": "A. Raha",
+        "details": "Seller confirmed completion of Milestone 2 demonstration."
+      },
+      {
+        "timestamp": "2026-11-08T07:22:05.939Z",
+        "action": "SESSION_ACCESSED",
+        "actor": "client",
+        "actor_name": "Nexus Labs Inc.",
+        "details": "Accessed preview session (view #5)."
+      },
+      {
+        "timestamp": "2026-11-08T07:22:06.677Z",
+        "action": "REQUIREMENT_STATUS_UPDATED",
+        "actor": "client",
+        "actor_name": "Nexus Labs Inc.",
+        "details": "Updated requirement REQ-01 to accepted."
+      },
+      {
+        "timestamp": "2026-11-08T07:24:38.569Z",
+        "action": "SESSION_ACCESSED",
+        "actor": "client",
+        "actor_name": "Nexus Labs Inc.",
+        "details": "Accessed preview session (view #6)."
+      },
+      {
+        "timestamp": "2026-11-08T07:24:39.321Z",
+        "action": "SELLER_AUTHORIZED_SOURCE_INSPECTION",
+        "actor": "seller",
+        "actor_name": "A. Raha (Raha Digital Systems)",
+        "details": "Seller granted mutual consent for read-only source review."
+      },
+      {
+        "timestamp": "2026-11-08T07:24:47.410Z",
+        "action": "SESSION_ACCESSED",
+        "actor": "client",
+        "actor_name": "Nexus Labs Inc.",
+        "details": "Accessed preview session (view #7)."
+      },
+      {
+        "timestamp": "2026-11-08T07:24:47.848Z",
+        "action": "REQUIREMENT_STATUS_UPDATED",
+        "actor": "client",
+        "actor_name": "Nexus Labs Inc.",
+        "details": "Updated requirement REQ-02 to accepted."
+      },
+      {
+        "timestamp": "2026-11-08T07:24:48.674Z",
+        "action": "SESSION_ACCESSED",
+        "actor": "client",
+        "actor_name": "Nexus Labs Inc.",
+        "details": "Accessed preview session (view #8)."
+      },
+      {
+        "timestamp": "2026-11-08T07:24:49.104Z",
+        "action": "REQUIREMENT_STATUS_UPDATED",
+        "actor": "client",
+        "actor_name": "Nexus Labs Inc.",
+        "details": "Updated requirement REQ-03 to accepted."
+      }
+    ]
+  }
+]
