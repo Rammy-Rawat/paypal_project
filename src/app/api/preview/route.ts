@@ -13,6 +13,7 @@ const noStore = {
   headers: {
     "Cache-Control": "no-store, no-cache, must-revalidate",
     "Referrer-Policy": "no-referrer",
+    "X-Content-Type-Options": "nosniff",
   },
 };
 

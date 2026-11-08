@@ -304,10 +304,10 @@ export default function OverviewPage() {
             </div>
 
             <div className="space-y-2 pt-1">
-              <Link
-                href={`/preview/${activeSession.id}?token=${encodeURIComponent(activeSession.session_token)}`}
-                className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-sky-700 px-3 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-sky-800"
-              >
+            <Link
+              href={`/preview/${activeSession.id}`}
+              className="flex items-center gap-1.5 rounded-xl bg-sky-700 px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-sky-800"
+            >
                 <Eye className="h-3.5 w-3.5" />
                 <span>Simulate Client Preview</span>
               </Link>

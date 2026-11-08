@@ -226,8 +226,8 @@ test("Test #15: Mutual Sign-Off Demonstration Completion (Authorization)", () =>
   assert.ok(isDemoComplete(demo));
 });
 
-// Test 16: Preview Link Incognito Query Parameter Construction & Verification
-test("Test #16: Preview Link URL Token Encoding for Incognito & Cross-Browser Sessions", () => {
+// Test 16: Share-link URL construction (initial access may use query token; mutations must not).
+test("Test #16: Preview share-link URL token encoding (initial access); mutation transport is header/cookie", () => {
   const sessionId = "prev_session_test_99";
   const sessionToken = "tok_sec_789abcdef0123456789";
   const baseUrl = "https://paymind.app";

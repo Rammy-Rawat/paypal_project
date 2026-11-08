@@ -45,6 +45,9 @@ yarn-error.log*
 Thumbs.db
 *.tsbuildinfo
 
+# Local demo/runtime data (never commit private demo records)
+/.data/
+
 # Private keys and certificates
 *.pem
 *.key

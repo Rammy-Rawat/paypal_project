@@ -15,7 +15,9 @@
 - A signed-in client needs a confirmed email address that matches the email saved in the freelancer's client contact record. The client reminder endpoint only returns project titles and milestone deadline/status information for those matching contacts.
 - In local development without a signed-in account, sample milestones are used to demonstrate the reminder behavior.
 
-## Important limitations
+## Requested communication workflows (audit)
+
+Part 2 of the brief requests milestone communication actions (small-change requests, more time, revised deadlines, “unable to complete”, future contact, communication history tied to project/milestone). **The current implementation does not provide a dedicated milestone communications API, database table, or UI history for these actions.** The reminders and preview portal cover deadline awareness and demonstration/inspection consent flows; adding those communication workflows would require new schema, server routes, authorization, and UI. Treat as a **known limitation / not implemented** in release reporting unless explicitly added in a future, scoped change.
 
 The app checks deadlines while the PayMind application is open (one-minute refresh). Browser notifications require permission and the browser to be running. There is no service-worker push subscription or scheduled background worker in this version, so reminders are not sent while the app is fully closed. Preferences and notification history are local to that browser/device and are not synchronized between devices.
 

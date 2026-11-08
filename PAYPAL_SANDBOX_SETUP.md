@@ -31,8 +31,10 @@ Run the SQL files in order in Supabase SQL Editor:
 1. `supabase/migrations/001_initial_schema.sql`
 2. `supabase/migrations/002_preview_and_demonstration.sql`
 3. `supabase/migrations/003_payments_auth_and_webhooks.sql`
+4. `supabase/migrations/004_alter_preview_identifiers_to_text.sql`
+5. `supabase/migrations/005_fix_preview_rls_and_token_hash.sql`
 
-Migration 003 creates the durable PayPal payment ledger, profile-on-signup trigger, authenticated invoice/milestone ownership policies, and server-only webhook event storage. Apply it before testing persistence.
+Migration 003 creates the durable PayPal payment ledger, profile-on-signup trigger, authenticated invoice/milestone ownership policies, and server-only webhook event storage. Apply it before testing persistence. Migrations 004–005 harden preview/session security and token storage; apply them in order on databases that need the forward fixes.
 
 ## 4. Create an account
 
@@ -77,3 +79,7 @@ Open `http://localhost:3000/settings`, configure Supabase, sign in, and then ope
 - Captures must be `COMPLETED` and amount/currency must match the saved order before an invoice is marked paid.
 - Verified webhook events and payment records are stored in Supabase via the server-only service-role client.
 - Local reminders use browser storage and the Notification API; they are not server push notifications and only run while the app is open. Seller reminders use the signed-in seller’s RLS-protected projects. Client reminders require a confirmed client account whose email matches the client contact email saved on the project. Each side sets its own role and reminder schedule in Settings.
+
+## APIMatic PayPal context (optional developer aid)
+
+APIMatic PayPal context plugin skills were used for API-semantics review (OAuth/auth, Orders create/capture, webhook signature verification flow, amount/currency validation, refunds, error handling, idempotency). This is a development/reference aid only and is not a runtime dependency. PayMind still uses direct server-side PayPal REST calls and server-side verification.

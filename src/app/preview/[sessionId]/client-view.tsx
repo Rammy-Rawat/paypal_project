@@ -15,16 +15,15 @@ import {
   Info,
 } from "lucide-react";
 import { PreviewSession } from "@/types/database.types";
-import {
-  authorizeSourceInspectionSeller,
-  acceptSourceInspectionTermsClient,
-    recordDemonstrationConfirmation,
-} from "@/lib/security/session-manager";
+// Client preview actions sync through the server API (token-validated).
+// Client-side session-manager mutations are intentionally not used here.
 
 export function ClientPreviewView({
   initialSession,
+  token,
 }: {
   initialSession: PreviewSession;
+  token?: string;
 }) {
   const [session, setSession] = useState<PreviewSession>(initialSession);
   const [activeTab, setActiveTab] = useState<"preview" | "demonstration" | "source_inspection" | "audit_trail">("preview");
@@ -37,19 +36,25 @@ export function ClientPreviewView({
   // Requirements checklist state
   const [requirements, setRequirements] = useState(session.demonstration.requirements);
 
+  // Client actions are validated server-side. The raw token is sent via
+  // Authorization header only (never in the URL) to prevent query/log/history leakage.
   const syncServer = async (patch: {
     demonstration?: PreviewSession["demonstration"];
     source_inspection?: PreviewSession["source_inspection"];
-    actionLog?: { action: string; actor: "seller" | "client"; actor_name: string; details: string };
+    actionLog?: { action: string; actor: "client"; actor_name: string; details: string };
   }) => {
+    if (!token) return;
     try {
       await fetch(`/api/preview/${session.id}`, {
         method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ token: session.session_token, ...patch }),
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ clientAction: "update", ...patch }),
       });
     } catch {
-      // Local fallback
+      // Best-effort sync; server remains authoritative.
     }
   };
 
@@ -85,8 +90,8 @@ export function ClientPreviewView({
   };
 
   const handleConfirmDemonstration = () => {
+    // Local UI update only; server validates token and persists the client action.
     setClientConfirmed(true);
-    recordDemonstrationConfirmation(session.id, session.session_token, requirements);
     const actionLog = {
       timestamp: new Date().toISOString(),
       action: "CLIENT_CONFIRMED_DEMO",
@@ -94,10 +99,7 @@ export function ClientPreviewView({
       actor_name: session.client_name,
       details: "Client confirmed mutual demonstration completed.",
     };
-    const updatedLogs = [
-      ...session.audit_logs,
-      actionLog,
-    ];
+    const updatedLogs = [...session.audit_logs, actionLog];
     const newDemo = {
       ...session.demonstration,
       client_confirmed: true,
@@ -116,34 +118,26 @@ export function ClientPreviewView({
   };
 
   const handleSellerAuthorizeInspection = () => {
+    // This control is a UI demo affordance only. The server rejects seller fields
+    // from the client path; real seller authorization must go through an authenticated seller flow.
     setSellerAuthorized(true);
-    authorizeSourceInspectionSeller(session.id, session.seller_id);
     const actionLog = {
       timestamp: new Date().toISOString(),
-      action: "SELLER_AUTHORIZED_SOURCE_INSPECTION",
-      actor: "seller" as const,
-      actor_name: session.seller_name,
-      details: "Seller granted mutual consent for read-only source review.",
-    };
-    const newSource = {
-      ...session.source_inspection,
-      seller_authorized: true,
-      seller_authorized_at: new Date().toISOString(),
+      action: "SELLER_AUTHORIZATION_UI_ONLY",
+      actor: "client" as const,
+      actor_name: session.client_name,
+      details:
+        "Client preview UI toggled local seller-authorization state for demonstration; server-side seller consent requires authenticated seller action.",
     };
     setSession((prev) => ({
       ...prev,
-      source_inspection: newSource,
       audit_logs: [...prev.audit_logs, actionLog],
     }));
-    void syncServer({
-      source_inspection: newSource,
-      actionLog,
-    });
   };
 
   const handleClientAcceptInspectionTerms = () => {
+    // Local UI update only; server validates token and persists the client action.
     setClientAcceptedTerms(true);
-    acceptSourceInspectionTermsClient(session.id, session.session_token);
     const actionLog = {
       timestamp: new Date().toISOString(),
       action: "CLIENT_ACCEPTED_INSPECTION_TERMS",

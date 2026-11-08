@@ -8,6 +8,7 @@ import {
   FileCheck2,
   FolderGit2,
   CreditCard,
+  LineChart,
   Settings,
   Shield,
   ExternalLink,
@@ -21,6 +22,7 @@ const navItems = [
   { name: "Overview", href: "/", icon: LayoutDashboard },
   { name: "Contracts & Agreements", href: "/contracts", icon: FileCheck2 },
   { name: "Projects & Client Review", href: "/projects", icon: FolderGit2 },
+  { name: "Financial Intelligence", href: "/intelligence", icon: LineChart },
   { name: "Payments", href: "/payments", icon: CreditCard },
   { name: "Settings", href: "/settings", icon: Settings },
 ];

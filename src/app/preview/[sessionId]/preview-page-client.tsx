@@ -16,9 +16,11 @@ import { ClientPreviewView } from "./client-view";
  */
 function PreviewContent({
   sessionId,
+  token,
   initialVerification,
 }: {
   sessionId: string;
+  token?: string;
   initialVerification?: SessionVerificationResult;
 }) {
   void sessionId; // used by parent for keying; not needed in client logic
@@ -109,16 +111,18 @@ function PreviewContent({
 
   return (
     <div className="min-h-screen bg-slate-950 p-6 max-w-6xl mx-auto">
-      <ClientPreviewView initialSession={verification.session} />
+      <ClientPreviewView initialSession={verification.session} token={token} />
     </div>
   );
 }
 
 export function PreviewPageClient({
   sessionId,
+  token,
   initialVerification,
 }: {
   sessionId: string;
+  token?: string;
   initialVerification?: SessionVerificationResult;
 }) {
   return (
@@ -131,7 +135,7 @@ export function PreviewPageClient({
         </div>
       }
     >
-      <PreviewContent sessionId={sessionId} initialVerification={initialVerification} />
+      <PreviewContent sessionId={sessionId} token={token} initialVerification={initialVerification} />
     </Suspense>
   );
 }

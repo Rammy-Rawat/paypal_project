@@ -36,6 +36,7 @@ export async function paypalRequest<T>(path: string, init: RequestInit = {}): Pr
   const headers = new Headers(init.headers);
   headers.set("Authorization", `Bearer ${accessToken}`);
   headers.set("Content-Type", "application/json");
+  headers.set("Accept", "application/json");
   const response = await fetch(`${PAYPAL_API_BASE}${path}`, { ...init, headers, cache: "no-store" });
   const payload = (await response.json().catch(() => ({}))) as T & {
     message?: string;

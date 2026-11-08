@@ -10,6 +10,7 @@ const noStore = {
   headers: {
     "Cache-Control": "no-store, no-cache, must-revalidate",
     "Referrer-Policy": "no-referrer",
+    "X-Content-Type-Options": "nosniff",
   },
 };
 
@@ -86,7 +87,8 @@ export async function GET(
   try {
     const { sessionId } = await params;
     const url = new URL(request.url);
-    const token = url.searchParams.get("token") || undefined;
+    // Initial/legacy access may provide ?token= (share link). Prefer Authorization/cookie.
+    const token = getClientPreviewToken(request) || url.searchParams.get("token") || undefined;
 
     const result = await verifyPreviewSessionServer(sessionId, token);
     if (!result.authorized || !result.session) {
@@ -106,13 +108,40 @@ export async function GET(
     const { session } = result;
     return NextResponse.json(
       { authorized: true, status: "VALID", session },
-      noStore
+      {
+        ...noStore,
+        headers: {
+          ...noStore.headers,
+          // Extra hardening for token-bearing/authorized preview responses.
+          "Referrer-Policy": "no-referrer",
+        },
+      }
     );
   } catch (error) {
     const message =
       error instanceof Error ? error.message : "Error verifying preview session.";
     return NextResponse.json({ error: message }, { status: 500, ...noStore });
   }
+}
+
+function getClientPreviewToken(request: Request): string | undefined {
+  // Prefer Authorization header for API mutations to avoid leaking tokens in URLs/logs/history.
+  const auth = request.headers.get("authorization");
+  if (auth?.startsWith("Bearer ")) {
+    const token = auth.slice("Bearer ".length).trim();
+    return token || undefined;
+  }
+  // Cookie fallback (set by authorized preview page) — not accessible to client JS.
+  const cookie = request.headers.get("cookie") || "";
+  const match = cookie.match(/(?:^|;\s*)paymind_preview_token=([^;]+)/);
+  if (match?.[1]) {
+    try {
+      return decodeURIComponent(match[1]);
+    } catch {
+      return match[1];
+    }
+  }
+  return undefined;
 }
 
 export async function PATCH(
@@ -202,9 +231,9 @@ export async function PATCH(
         );
       }
 
-      // Client must present a valid token
-      const url = new URL(request.url);
-      const token = url.searchParams.get("token") || undefined;
+      // Client must present a valid token via Authorization header or secure cookie.
+      // Query parameters are not accepted for mutations (prevents URL/log/history leakage).
+      const token = getClientPreviewToken(request);
       const verifyResult = await verifyPreviewSessionServer(sessionId, token);
       if (!verifyResult.authorized) {
         const statusMap: Record<string, number> = {

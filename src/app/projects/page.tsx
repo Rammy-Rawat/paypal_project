@@ -78,8 +78,8 @@ export default function ProjectsPage() {
 
   const handleCopyLink = async (session: PreviewSession) => {
     const origin = typeof window !== "undefined" ? window.location.origin : "";
-    // Use the rawToken saved at creation time; fall back to shareUrl-based token if present
-    const rawToken = sessionTokenMap.get(session.id) ?? session.session_token ?? "";
+    // Use the rawToken saved in-memory at creation time only. Server never returns raw tokens.
+    const rawToken = sessionTokenMap.get(session.id) ?? "";
     const previewUrl = rawToken
       ? `${origin}/preview/${session.id}?token=${encodeURIComponent(rawToken)}`
       : `${origin}/preview/${session.id}`;
@@ -88,7 +88,7 @@ export default function ProjectsPage() {
       setCopiedSessionId(session.id);
       setTimeout(() => setCopiedSessionId(null), 3000);
     } catch {
-      setNotification(`Preview URL: ${previewUrl}`);
+      setNotification(rawToken ? "Could not copy link. Copy the share link shown at session creation." : "Share link unavailable (token shown only at creation). Create a new session to get a link.");
       setTimeout(() => setNotification(null), 5000);
     }
   };
@@ -200,9 +200,9 @@ export default function ProjectsPage() {
 
         <div className="grid grid-cols-1 gap-4">
           {sessions.map((session) => {
-            // rawToken is only available in-memory at creation time (from sessionTokenMap)
-            // For mock/demo sessions, session.session_token may hold a placeholder
-            const rawToken = sessionTokenMap.get(session.id) ?? session.session_token ?? "";
+            // rawToken is only available in-memory at creation time (from sessionTokenMap).
+            // Server responses do not include raw tokens/hashes; never read session_token from list data.
+            const rawToken = sessionTokenMap.get(session.id) ?? "";
             const previewUrl = rawToken
               ? `/preview/${session.id}?token=${encodeURIComponent(rawToken)}`
               : `/preview/${session.id}`;

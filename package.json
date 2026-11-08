@@ -7,14 +7,18 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node test/security.test.mjs && node test/notification.test.mjs && node test/paypal.test.mjs && node test/migration.test.mjs"
+    "test": "node test/security.test.mjs && node test/preview-security.test.mjs && node test/notification.test.mjs && node test/paypal.test.mjs && node test/migration.test.mjs && node test/financial-intelligence.test.mjs && node test/ag-studio-integration.test.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.118.0",
     "adm-zip": "^0.6.1",
-    "ag-grid-community": "^36.2.0",
-    "ag-grid-react": "^36.2.0",
+    "ag-grid-community": "~36.3.0",
+    "ag-grid-enterprise": "~36.3.0",
+    "ag-grid-react": "~36.3.0",
+    "ag-stack": "~36.3.0",
+    "ag-studio": "^3.1.0",
+    "ag-studio-react": "^3.1.0",
     "clsx": "^2.1.1",
     "decimal.js": "^10.6.0",
     "lucide-react": "^1.67.0",
@@ -34,5 +38,6 @@
     "eslint-config-next": "16.4.4",
     "tailwindcss": "^4",
     "typescript": "^5"
-  }
+  },
+  "test": "undefined && node test/financial-intelligence.test.mjs"
 }

@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { cookies } from "next/headers";
 import { verifyPreviewSessionServer } from "@/lib/security/preview-repository";
 import { PreviewPageClient } from "./preview-page-client";
 
@@ -14,9 +15,28 @@ async function PreviewPortalContent({ params, searchParams }: PageProps) {
 
   const initialVerification = await verifyPreviewSessionServer(sessionId, token);
 
+  // For authorized sessions, bind the token to an HttpOnly cookie for server-validated
+  // follow-up operations (same-origin). The raw token is not stored in localStorage/sessionStorage.
+  // The share link remains usable; the token in the initial URL is a documented share-link tradeoff.
+  if (initialVerification.authorized && token) {
+    try {
+      const cookieStore = await cookies();
+      cookieStore.set("paymind_preview_token", token, {
+        httpOnly: true,
+        sameSite: "lax",
+        secure: process.env.NODE_ENV === "production",
+        path: `/preview/${sessionId}`,
+        maxAge: 60 * 60 * 48,
+      });
+    } catch {
+      // Cookie setting may be unavailable in some render contexts; client still uses Authorization header.
+    }
+  }
+
   return (
     <PreviewPageClient
       sessionId={sessionId}
+      token={token}
       initialVerification={initialVerification}
     />
   );
@@ -24,14 +44,18 @@ async function PreviewPortalContent({ params, searchParams }: PageProps) {
 
 export default function ClientPreviewPortalPage(props: PageProps) {
   return (
-    <Suspense
-      fallback={
-        <div className="min-h-screen bg-slate-950 flex items-center justify-center p-6 text-slate-400 text-sm">
-          Loading client preview portal...
-        </div>
-      }
-    >
-      <PreviewPortalContent {...props} />
-    </Suspense>
+    <>
+      {/* Prevent sending the share-link URL (which may contain a token) as a referrer to external resources. */}
+      <meta name="referrer" content="no-referrer" />
+      <Suspense
+        fallback={
+          <div className="min-h-screen bg-slate-950 flex items-center justify-center p-6 text-slate-400 text-sm">
+            Loading client preview portal...
+          </div>
+        }
+      >
+        <PreviewPortalContent {...props} />
+      </Suspense>
+    </>
   );
 }

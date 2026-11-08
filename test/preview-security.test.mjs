@@ -114,8 +114,10 @@ test("Test #6: preview-repository.ts imports and uses hashToken from token-utils
 // ---------------------------------------------------------------------------
 test("Test #7: preview-page-client.tsx does not import or call verifyPreviewSession", () => {
   const clientPage = readSrc("app/preview/[sessionId]/preview-page-client.tsx");
+  // Strip comments so security rationale text does not trigger false positives.
+  const code = clientPage.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
   assert.ok(
-    !clientPage.includes("verifyPreviewSession"),
+    !/\bverifyPreviewSession\b/.test(code),
     "Client page must not call client-side verifyPreviewSession — server result is final"
   );
   assert.ok(
@@ -306,6 +308,93 @@ test("Test #20: Mock project IDs (proj_001) are non-UUID and must be excluded fr
 });
 
 // ---------------------------------------------------------------------------
+// Test Group 10a: Token transport hardening (no query-param tokens for mutations)
+// ---------------------------------------------------------------------------
+test("Test #21: PATCH client path does not read token from URL query params", () => {
+  const sessionRoute = readSrc("app/api/preview/[sessionId]/route.ts");
+  // Client mutations must use Authorization/cookie, not ?token= (prevents URL/log/history leakage).
+  const patchIdx = sessionRoute.indexOf("export async function PATCH");
+  assert.ok(patchIdx >= 0, "PATCH handler must exist");
+  const patchBody = sessionRoute.slice(patchIdx);
+  assert.ok(
+    !patchBody.includes('searchParams.get("token")'),
+    "PATCH handler must not read token from URL query params"
+  );
+  assert.ok(
+    patchBody.includes("Authorization") || patchBody.includes("authorization"),
+    "PATCH handler must accept Authorization header for client token"
+  );
+});
+
+test("Test #22: Preview client mutations send Authorization header and do not append token to URL", () => {
+  const clientView = readSrc("app/preview/[sessionId]/client-view.tsx");
+  assert.ok(clientView.includes("Authorization"), "Client preview mutations must send Authorization header");
+  assert.ok(
+    !clientView.includes("?token=") && !clientView.includes("encodeURIComponent(token)}\""),
+    "Client preview mutations must not put token in PATCH URL"
+  );
+});
+
+test("Test #23: Token not stored in browser localStorage/sessionStorage", () => {
+  function walk(dir, files = []) {
+    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+      const p = path.join(dir, e.name);
+      if (e.isDirectory()) walk(p, files);
+      else if (/\.(ts|tsx)$/.test(e.name)) files.push(p);
+    }
+    return files;
+  }
+  const files = walk(srcDir);
+  for (const f of files) {
+    const s = fs.readFileSync(f, "utf-8");
+    // Flag actual browser storage API usage for preview tokens (not comments/imports of next/headers cookies).
+    const hasStorageApi = /\b(?:window\.)?(?:localStorage|sessionStorage)\s*\.(?:setItem|getItem|removeItem|clear)\b|\b(?:window\.)?(?:localStorage|sessionStorage)\s*\[/.test(s);
+    if (hasStorageApi && /preview.*token|token.*preview|bearer/i.test(s)) {
+      throw new Error(`Preview token must not be stored in browser storage: ${path.relative(srcDir, f)}`);
+    }
+  }
+});
+
+test("Test #24: Authorized preview page sets Referrer-Policy protection", () => {
+  const page = readSrc("app/preview/[sessionId]/page.tsx");
+  assert.ok(
+    page.includes('name="referrer"') && page.includes("no-referrer"),
+    "Preview page must emit no-referrer policy to reduce token/referrer leakage from share links"
+  );
+});
+
+test("Test #25: Preview PATCH responses carry no-store and no-referrer headers", () => {
+  const route = readSrc("app/api/preview/[sessionId]/route.ts");
+  assert.ok(route.includes("Referrer-Policy") && route.includes("no-referrer"), "Preview API must set Referrer-Policy: no-referrer");
+  assert.ok(route.includes("Cache-Control") && route.includes("no-store"), "Preview API must set Cache-Control: no-store");
+});
+
+test("Test #26: PATCH client requires token (Authorization/cookie) for clientAction; no query token accepted", () => {
+  const route = readSrc("app/api/preview/[sessionId]/route.ts");
+  const patchIdx = route.indexOf("export async function PATCH");
+  const clientIdx = route.indexOf('if ("clientAction" in body)', patchIdx);
+  assert.ok(patchIdx >= 0 && clientIdx > patchIdx, "Client action branch must exist in PATCH");
+  const clientBlock = route.slice(clientIdx, clientIdx + 600);
+  assert.ok(
+    clientBlock.includes("getClientPreviewToken") && !clientBlock.includes('searchParams.get("token")'),
+    "Client PATCH must verify token from Authorization/cookie only"
+  );
+});
+
+test("Test #27: Seller ownership enforced on seller PATCH updates", () => {
+  const route = readSrc("app/api/preview/[sessionId]/route.ts");
+  assert.ok(route.includes("seller_id") && route.includes("authData.user.id"), "Seller PATCH must check session ownership");
+  assert.ok(route.includes("403") && route.includes("permission"), "Seller PATCH must reject non-owner");
+});
+
+test("Test #28: Forged seller consent fields rejected in client PATCH schema", () => {
+  const route = readSrc("app/api/preview/[sessionId]/route.ts");
+  // Client schema must explicitly refuse seller-only fields.
+  assert.ok(route.includes("Client cannot set seller authorization fields"), "Client cannot set seller authorization fields");
+  assert.ok(route.includes("Client cannot set seller confirmation fields"), "Client cannot set seller confirmation fields");
+});
+
+// ---------------------------------------------------------------------------
 // UNVERIFIED integration tests (documented, not executed)
 // ---------------------------------------------------------------------------
 console.log("\n--- UNVERIFIED Integration Tests (require live Supabase) ---");
@@ -316,11 +405,15 @@ console.log("[UNVERIFIED] POST /api/preview with invalid projectId (wrong seller
 console.log("[UNVERIFIED] verifyPreviewSessionServer with wrong token → TOKEN_MISMATCH");
 console.log("[UNVERIFIED] verifyPreviewSessionServer with expired session → SESSION_EXPIRED");
 console.log("[UNVERIFIED] verifyPreviewSessionServer with revoked session → SESSION_REVOKED");
+console.log("[UNVERIFIED] PATCH /api/preview/[sessionId] with valid Bearer token (no ?token=) → client update authorized");
+console.log("[UNVERIFIED] PATCH /api/preview/[sessionId] with invalid/missing/expired/revoked token (header/cookie) → 401/410/403 as applicable");
+console.log("[UNVERIFIED] Token not present in PATCH URL; Authorization/cookie used for client mutations");
 console.log("[UNVERIFIED] PATCH /api/preview/[sessionId] with seller_authorized in clientAction → 400");
 console.log("[UNVERIFIED] PATCH /api/preview/[sessionId] with seller_confirmed in clientAction → 400");
 console.log("[UNVERIFIED] POST /api/preview/[sessionId]/revoke by different seller → 404");
 console.log("[UNVERIFIED] Supabase failure during verifyPreviewSessionServer → SESSION_NOT_FOUND (fail closed)");
 console.log("[UNVERIFIED] Demo ID proj_001 not inserted into preview_sessions.project_id FK column");
+console.log("[UNVERIFIED] Unauthorized/cross-account GET/PATCH/revoke, forged consent, token replay, expired/missing tokens, and RLS/ownership/FK checks against a live disposable Supabase DB (not executed: no safe test DB/credentials)");
 console.log("");
 
 console.log("----------------------------------------------------------------------");
