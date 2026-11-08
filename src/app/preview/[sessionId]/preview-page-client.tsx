@@ -1,13 +1,19 @@
 "use client";
 
-import { useSearchParams } from "next/navigation";
-import { Suspense, useMemo } from "react";
+import { Suspense } from "react";
 import { Shield, AlertTriangle, Clock, XCircle } from "lucide-react";
 import Link from "next/link";
-import { verifyPreviewSession } from "@/lib/security/session-manager";
 import type { SessionVerificationResult } from "@/lib/security/preview-repository";
 import { ClientPreviewView } from "./client-view";
 
+/**
+ * Preview Page Client Component
+ *
+ * Security: The server result is FINAL.
+ * - Client-side re-verification has been removed entirely.
+ * - If initialVerification is not authorized, the error screen is rendered.
+ * - The client never calls verifyPreviewSession from the browser.
+ */
 function PreviewContent({
   sessionId,
   initialVerification,
@@ -15,21 +21,14 @@ function PreviewContent({
   sessionId: string;
   initialVerification?: SessionVerificationResult;
 }) {
-  const searchParams = useSearchParams();
-  const token = searchParams.get("token") ?? undefined;
+  void sessionId; // used by parent for keying; not needed in client logic
 
-  const verification = useMemo(() => {
-    if (initialVerification && initialVerification.authorized) {
-      return initialVerification;
-    }
-    if (token) {
-      const clientResult = verifyPreviewSession(sessionId, token);
-      if (clientResult.authorized) {
-        return clientResult;
-      }
-    }
-    return initialVerification ?? verifyPreviewSession(sessionId, token);
-  }, [sessionId, token, initialVerification]);
+  // Server verification result is authoritative — no client-side override
+  const verification = initialVerification ?? {
+    authorized: false,
+    status: "SESSION_NOT_FOUND" as const,
+    error: "Preview session could not be loaded.",
+  };
 
   if (!verification.authorized || !verification.session) {
     return (
@@ -79,6 +78,18 @@ function PreviewContent({
               </h1>
               <p className="text-sm text-slate-400">
                 {verification.error || "The session token is invalid or missing. A valid secret link is required to view this preview."}
+              </p>
+            </>
+          )}
+
+          {!["SESSION_NOT_FOUND", "SESSION_REVOKED", "SESSION_EXPIRED", "TOKEN_MISMATCH"].includes(
+            verification.status ?? ""
+          ) && (
+            <>
+              <Shield className="w-12 h-12 text-rose-400 mx-auto" />
+              <h1 className="text-lg font-bold text-white">Access Denied</h1>
+              <p className="text-sm text-slate-400">
+                {verification.error || "You are not authorized to view this preview."}
               </p>
             </>
           )}

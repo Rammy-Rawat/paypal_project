@@ -304,17 +304,13 @@ BEGIN
         RAISE NOTICE 'Created policy: Sellers can manage own preview sessions.';
     END IF;
 
-    -- Verify Public token access policy on preview_sessions
-    IF NOT EXISTS (
-        SELECT 1 FROM pg_policies 
-        WHERE schemaname = 'public' 
-          AND tablename = 'preview_sessions' 
-          AND policyname = 'Public token access for authenticated preview'
-    ) THEN
-        CREATE POLICY "Public token access for authenticated preview"
-            ON public.preview_sessions FOR SELECT USING (status = 'active' AND expires_at > NOW());
-        RAISE NOTICE 'Created policy: Public token access for authenticated preview.';
-    END IF;
+    -- SECURITY: Remove the insecure "Public token access for authenticated preview" policy
+    -- if it was created by an earlier version of migration 002 or 004.
+    -- This policy allowed any authenticated user to SELECT all active sessions
+    -- (including their token data) without possessing the token — a critical security flaw.
+    -- Preview session verification is performed server-side using the service-role key only.
+    DROP POLICY IF EXISTS "Public token access for authenticated preview" ON public.preview_sessions;
+    RAISE NOTICE 'Removed insecure "Public token access for authenticated preview" policy if it existed.';
 
     -- Ensure Sellers can view audit logs for own sessions on preview_audit_logs
     IF v_audit_logs_exists THEN

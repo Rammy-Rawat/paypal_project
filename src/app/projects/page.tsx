@@ -15,7 +15,9 @@ import {
 import { MOCK_PROJECTS, MOCK_PREVIEW_SESSIONS } from "@/lib/supabase/mock-data";
 import { PreviewSession } from "@/types/database.types";
 import { formatCurrency } from "@/lib/utils";
-import { revokePreviewSession } from "@/lib/security/session-manager";
+
+// Per-session rawToken map — populated once when session is created; not persisted in state across reloads
+const sessionTokenMap = new Map<string, string>();
 
 export default function ProjectsPage() {
   const [sessions, setSessions] = useState<PreviewSession[]>(MOCK_PREVIEW_SESSIONS);
@@ -28,12 +30,13 @@ export default function ProjectsPage() {
   const [isCreating, setIsCreating] = useState(false);
 
   // Load persisted sessions from server on mount
+  // Note: If the user is not authenticated, GET /api/preview returns 401 and we show mock data only
   useEffect(() => {
     let ignore = false;
     async function loadSessions() {
       try {
         const response = await fetch("/api/preview", { cache: "no-store" });
-        if (!response.ok) return;
+        if (!response.ok) return; // 401 = not signed in; silently keep mock data
         const data = (await response.json()) as { sessions?: PreviewSession[] };
         if (!ignore && data.sessions && Array.isArray(data.sessions) && data.sessions.length > 0) {
           setSessions(data.sessions);
@@ -50,16 +53,22 @@ export default function ProjectsPage() {
 
   const handleRevokeSession = async (sessionId: string) => {
     try {
-      await fetch(`/api/preview/${encodeURIComponent(sessionId)}/revoke`, {
+      const response = await fetch(`/api/preview/${encodeURIComponent(sessionId)}/revoke`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ sellerId: "usr_mock_001" }),
       });
+      if (!response.ok) {
+        const data = (await response.json().catch(() => ({}))) as { error?: string };
+        setNotification(data.error || "Could not revoke session. Please sign in.");
+        setTimeout(() => setNotification(null), 4000);
+        return;
+      }
     } catch (err) {
       console.warn("Server revocation failed:", err);
+      setNotification("Server error during revocation.");
+      setTimeout(() => setNotification(null), 4000);
+      return;
     }
 
-    revokePreviewSession(sessionId, "usr_mock_001");
     setSessions((prev) =>
       prev.map((s) => (s.id === sessionId ? { ...s, status: "revoked" } : s))
     );
@@ -69,7 +78,11 @@ export default function ProjectsPage() {
 
   const handleCopyLink = async (session: PreviewSession) => {
     const origin = typeof window !== "undefined" ? window.location.origin : "";
-    const previewUrl = `${origin}/preview/${session.id}?token=${encodeURIComponent(session.session_token)}`;
+    // Use the rawToken saved at creation time; fall back to shareUrl-based token if present
+    const rawToken = sessionTokenMap.get(session.id) ?? session.session_token ?? "";
+    const previewUrl = rawToken
+      ? `${origin}/preview/${session.id}?token=${encodeURIComponent(rawToken)}`
+      : `${origin}/preview/${session.id}`;
     try {
       await navigator.clipboard.writeText(previewUrl);
       setCopiedSessionId(session.id);
@@ -103,18 +116,37 @@ export default function ProjectsPage() {
       });
 
       if (response.ok) {
-        const result = (await response.json()) as { ok: boolean; session: PreviewSession };
+        const result = (await response.json()) as {
+          ok: boolean;
+          session: PreviewSession;
+          rawToken?: string;
+          shareUrl?: string;
+        };
         if (result.session) {
+          // Store rawToken for the copy-link button (only available at creation time)
+          if (result.rawToken) {
+            sessionTokenMap.set(result.session.id, result.rawToken);
+          }
           setSessions((prev) => [result.session, ...prev.filter((s) => s.id !== result.session.id)]);
           setShowCreateModal(false);
-          setNotification(`Secure preview session created for ${proj.client_name}. Token active and persisted.`);
-          setTimeout(() => setNotification(null), 5000);
+          setNotification(
+            result.rawToken
+              ? `Secure preview session created for ${proj.client_name}. Use "Copy Client Link" to share the token.`
+              : `Secure preview session created for ${proj.client_name}. Token active and persisted.`
+          );
+          setTimeout(() => setNotification(null), 7000);
           setIsCreating(false);
           return;
         }
+      } else {
+        const errData = (await response.json().catch(() => ({}))) as { error?: string };
+        setNotification(errData.error || "Failed to create preview session. Please sign in.");
+        setTimeout(() => setNotification(null), 5000);
       }
     } catch (err) {
       console.warn("Failed to create preview session on server:", err);
+      setNotification("Server error creating session.");
+      setTimeout(() => setNotification(null), 4000);
     }
 
     setIsCreating(false);
@@ -168,7 +200,12 @@ export default function ProjectsPage() {
 
         <div className="grid grid-cols-1 gap-4">
           {sessions.map((session) => {
-            const previewUrl = `/preview/${session.id}?token=${encodeURIComponent(session.session_token)}`;
+            // rawToken is only available in-memory at creation time (from sessionTokenMap)
+            // For mock/demo sessions, session.session_token may hold a placeholder
+            const rawToken = sessionTokenMap.get(session.id) ?? session.session_token ?? "";
+            const previewUrl = rawToken
+              ? `/preview/${session.id}?token=${encodeURIComponent(rawToken)}`
+              : `/preview/${session.id}`;
             const isCopied = copiedSessionId === session.id;
 
             return (
