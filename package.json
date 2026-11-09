@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node test/security.test.mjs && node test/preview-security.test.mjs && node test/notification.test.mjs && node test/paypal.test.mjs && node test/migration.test.mjs && node test/financial-intelligence.test.mjs && node test/ag-studio-integration.test.mjs"
+    "test": "node test/security.test.mjs && node test/preview-security.test.mjs && node test/notification.test.mjs && node test/paypal.test.mjs && node test/migration.test.mjs && node test/financial-intelligence.test.mjs && node test/ag-studio-integration.test.mjs && node --experimental-strip-types --experimental-transform-types test/workspace-ux.test.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

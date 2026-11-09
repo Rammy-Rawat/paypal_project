@@ -1,8 +1,22 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import type { FormEvent } from "react";
-import { FileText, ShieldCheck, LoaderCircle, AlertCircle, CheckCircle2 } from "lucide-react";
+import { AlertCircle, CheckCircle2, FileText, LoaderCircle, PencilLine, ShieldCheck } from "lucide-react";
+import { DemoModeBanner } from "@/components/workspace/DemoModeBanner";
+import { useDemoWorkspace } from "@/lib/workspace/use-demo-workspace";
+import { updateDemoWorkspaceState, visibleProjects } from "@/lib/workspace/workspace-store";
+import { defaultContractItems } from "@/lib/workspace/workspace-types";
+
+type TermStatus = "explicit" | "inferred" | "missing";
+type Confidence = "high" | "medium" | "low";
+type TermValue = {
+  value: string | null;
+  status?: TermStatus;
+  confidence?: Confidence;
+  evidence?: string | null;
+  userEdited?: boolean;
+};
 
 type Finding = {
   id: string;
@@ -14,49 +28,94 @@ type Finding = {
 };
 
 type ContractAnalysis = {
-  analysisMode: string;
-  extractionWarning: string;
-  riskScore: number;
-  riskLevel: "high" | "medium" | "low";
-  terms: {
-    clientName: string | null;
-    currency: string | null;
-    totalAmount: string | null;
-    paymentTerms: string | null;
-    deadline: string | null;
-    revisionLimit: string | null;
-    cancellationTerms: string | null;
-    intellectualPropertyTerms: string | null;
-    disputeTerms: string | null;
-    governingLaw: string | null;
-    deliverables: string[];
-    milestones: Array<{ description: string; amount: string | null; due: string | null }>;
+  analysisMode?: string;
+  extractionWarning?: string;
+  riskScore?: number;
+  riskLevel?: "high" | "medium" | "low";
+  terms?: {
+    clientName?: TermValue | string | null;
+    freelancerName?: TermValue | string | null;
+    projectScope?: TermValue | string | null;
+    currency?: TermValue | string | null;
+    totalAmount?: TermValue | string | null;
+    paymentTerms?: TermValue | string | null;
+    paymentSchedule?: TermValue | string | null;
+    deliveryDeadlines?: TermValue | string | null;
+    deadline?: TermValue | string | null;
+    acceptanceCriteria?: TermValue | string | null;
+    revisionLimit?: TermValue | string | null;
+    cancellationTerms?: TermValue | string | null;
+    latePaymentTerms?: TermValue | string | null;
+    intellectualPropertyTerms?: TermValue | string | null;
+    disputeResolution?: TermValue | string | null;
+    disputeTerms?: TermValue | string | null;
+    governingLaw?: TermValue | string | null;
+    deliverables?: string[];
+    milestones?: Array<{ description: string; amount: string | null; currency?: string | null; due: string | null; status?: TermStatus; confidence?: Confidence; evidence?: string | null }>;
+    missingInformation?: string[];
+    evidenceQuotes?: Array<{ field: string; quote: string }>;
   };
-  findings: Finding[];
-  disclaimer: string;
+  findings?: Finding[];
+  disclaimer?: string;
+  error?: string;
 };
 
+function toTerm(value: TermValue | string | null | undefined): TermValue {
+  if (value == null) return { value: null, status: "missing", confidence: "low", evidence: null };
+  if (typeof value === "string") return { value, status: "explicit", confidence: "medium", evidence: null };
+  return {
+    value: value.value ?? null,
+    status: value.status ?? (value.value ? "explicit" : "missing"),
+    confidence: value.confidence ?? (value.value ? "medium" : "low"),
+    evidence: value.evidence ?? null,
+    userEdited: value.userEdited,
+  };
+}
+
+function termLabel(term: TermValue): string {
+  if (term.status === "missing" || !term.value) return "Missing";
+  return term.value;
+}
+
+function statusTone(term: TermValue): string {
+  if (term.userEdited) return "bg-sky-50 text-sky-800 border-sky-200";
+  if (term.status === "missing") return "bg-rose-50 text-rose-800 border-rose-200";
+  if (term.status === "inferred") return "bg-amber-50 text-amber-800 border-amber-200";
+  return "bg-emerald-50 text-emerald-800 border-emerald-200";
+}
+
 export default function ContractsPage() {
+  const workspace = useDemoWorkspace();
+  const projects = useMemo(() => (workspace.view === "client" ? visibleProjects(workspace) : workspace.projects), [workspace]);
   const [activeTab, setActiveTab] = useState<"analysis" | "simulator">("analysis");
+  const [selectedProjectId, setSelectedProjectId] = useState("");
+  const effectiveProjectId = selectedProjectId && projects.some((p) => p.id === selectedProjectId) ? selectedProjectId : (projects[0]?.id || "");
+  const selectedProject = projects.find((p) => p.id === effectiveProjectId);
   const [contractText, setContractText] = useState(
-    `Software Development Agreement:\nFreelancer will build the Cross-Border Payment Engine for Client Nexus Labs Inc.\nTotal Fee: $3,200 USD payable upon completion of entire project.\nClient may request unlimited design revisions until completely satisfied.\nFreelancer will provide 12 months free maintenance.`
+    `Software Development Agreement:\nClient: Nexus Labs Inc.\nFreelancer will build the Cross-Border Payment Engine.\nTotal Fee: $3,200 USD payable 30% on kickoff and 70% upon completion.\nDelivery deadline: 30 days after kickoff.\nClient may request up to 2 rounds of revisions.\nIntellectual property transfers after final payment is received.`
   );
   const [analysisResult, setAnalysisResult] = useState<ContractAnalysis | null>(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [editingField, setEditingField] = useState<string | null>(null);
+  const [editValue, setEditValue] = useState("");
 
   const handleAnalyze = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setIsAnalyzing(true);
     setError(null);
-    setAnalysisResult(null);
     try {
       const response = await fetch("/api/intelligence/contract", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ contractText, projectType: "Digital freelance project" }),
+        body: JSON.stringify({
+          contractText,
+          projectType: selectedProject?.description || "Digital freelance project",
+          clientName: selectedProject?.clientName,
+          currency: selectedProject?.currency,
+        }),
       });
-      const payload = (await response.json()) as ContractAnalysis & { error?: string };
+      const payload = (await response.json()) as ContractAnalysis;
       if (!response.ok) throw new Error(payload.error || "Contract analysis could not be completed.");
       setAnalysisResult(payload);
     } catch (reason) {
@@ -64,6 +123,74 @@ export default function ContractsPage() {
     } finally {
       setIsAnalyzing(false);
     }
+  };
+
+  const terms = analysisResult?.terms || {};
+  const termRows: Array<[string, string, TermValue]> = [
+    ["clientName", "Client", toTerm(terms.clientName)],
+    ["freelancerName", "Freelancer", toTerm(terms.freelancerName)],
+    ["projectScope", "Project scope", toTerm(terms.projectScope)],
+    ["totalAmount", "Amount", toTerm(terms.totalAmount ?? null)],
+    ["currency", "Currency", toTerm(terms.currency)],
+    ["paymentTerms", "Payment terms", toTerm(terms.paymentTerms)],
+    ["paymentSchedule", "Payment schedule", toTerm(terms.paymentSchedule)],
+    ["deliveryDeadlines", "Delivery deadlines", toTerm(terms.deliveryDeadlines ?? terms.deadline)],
+    ["acceptanceCriteria", "Acceptance criteria", toTerm(terms.acceptanceCriteria)],
+    ["revisionLimit", "Revision limit", toTerm(terms.revisionLimit)],
+    ["latePaymentTerms", "Late payment terms", toTerm(terms.latePaymentTerms)],
+    ["cancellationTerms", "Cancellation terms", toTerm(terms.cancellationTerms)],
+    ["intellectualPropertyTerms", "Intellectual property", toTerm(terms.intellectualPropertyTerms)],
+    ["disputeResolution", "Dispute resolution", toTerm(terms.disputeResolution ?? terms.disputeTerms)],
+    ["governingLaw", "Governing law", toTerm(terms.governingLaw)],
+  ];
+
+  const missingInformation = useMemo(() => {
+    const fromApi = Array.isArray(terms.missingInformation) ? terms.missingInformation : [];
+    const fromTerms = termRows.filter(([, , term]) => term.status === "missing" || !term.value).map(([, label]) => label);
+    return Array.from(new Set([...fromApi, ...fromTerms]));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [terms.missingInformation, analysisResult]);
+
+  const startEdit = (field: string, term: TermValue) => {
+    setEditingField(field);
+    setEditValue(term.value || "");
+  };
+
+  const saveEdit = () => {
+    if (!analysisResult || !editingField) return;
+    setAnalysisResult((current) => {
+      if (!current) return current;
+      const nextTerms = { ...(current.terms || {}) } as Record<string, unknown>;
+      nextTerms[editingField] = { value: editValue.trim() || null, status: editValue.trim() ? "explicit" : "missing", confidence: "high", evidence: toTerm(nextTerms[editingField] as TermValue | string | null).evidence ?? null, userEdited: true };
+      return { ...current, terms: nextTerms as ContractAnalysis["terms"] };
+    });
+    setEditingField(null);
+    setEditValue("");
+  };
+
+  const saveToProject = () => {
+    if (!selectedProject || !analysisResult) return;
+    const now = new Date().toISOString();
+    updateDemoWorkspaceState((current) => ({
+      ...current,
+      projects: current.projects.map((p) => {
+        if (p.id !== selectedProject.id) return p;
+        const items = (p.contractItems?.length ? p.contractItems : defaultContractItems()).map((item) => {
+          const label = item.label.toLowerCase();
+          const matched = termRows.find(([, termLabel]) => {
+            const key = termLabel.toLowerCase().split(" ")[0] || "";
+            return key.length > 2 && label.includes(key);
+          });
+          if (!matched) return item;
+          const term = matched[2];
+          if (term.status === "missing" || !term.value) {
+            return { ...item, status: "missing" as const, review: "needs_clarification" as const, note: item.note || "Flagged by contract analysis (manual review required)." };
+          }
+          return { ...item, status: "provided" as const, review: item.review === "not_reviewed" ? "reviewed" as const : item.review, note: item.note || "Extracted from contract analysis; verify against original agreement." };
+        });
+        return { ...p, updatedAt: now, contractItems: items };
+      }),
+    }));
   };
 
   const riskStyles = analysisResult?.riskLevel === "high"
@@ -77,10 +204,12 @@ export default function ContractsPage() {
       <header className="flex flex-col justify-between gap-3 border-b border-slate-200 pb-5 sm:flex-row sm:items-end">
         <div>
           <h1 className="text-xl font-bold tracking-tight text-slate-950">Contracts &amp; Agreements</h1>
-          <p className="mt-1 text-sm text-slate-600">Review contract terms, structure milestones, and compare payment scenarios.</p>
+          <p className="mt-1 text-sm text-slate-600">Analyze contract terms, review missing clauses, and associate findings with a project. Findings are decision support, not legal advice.</p>
         </div>
-        <span className="w-fit rounded-full border border-sky-100 bg-sky-50 px-3 py-1 text-xs font-semibold text-sky-800">Modules A &amp; D</span>
+        <span className="w-fit rounded-full border border-sky-100 bg-sky-50 px-3 py-1 text-xs font-semibold text-sky-800">Contract analysis</span>
       </header>
+
+      <DemoModeBanner view={workspace.view} />
 
       <div className="flex gap-2 overflow-x-auto border-b border-slate-200 text-sm">
         <button onClick={() => setActiveTab("analysis")} className={`inline-flex shrink-0 items-center gap-2 border-b-2 px-3 py-3 font-semibold transition ${activeTab === "analysis" ? "border-sky-700 text-sky-800" : "border-transparent text-slate-500 hover:text-slate-800"}`}>
@@ -96,8 +225,15 @@ export default function ContractsPage() {
           <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
             <div>
               <h2 className="text-base font-semibold text-slate-900">Client proposal or contract</h2>
-              <p className="mt-1 text-sm leading-6 text-slate-500">Paste the agreement to identify missing terms, unclear acceptance criteria and payment exposure.</p>
+              <p className="mt-1 text-sm leading-6 text-slate-500">Paste the agreement to extract terms, identify missing clauses, and highlight payment/scope risk. Review and correct extracted values before relying on them.</p>
             </div>
+            <label className="block">
+              <span className="mb-1.5 block text-xs font-semibold text-slate-700">Associate with project (optional)</span>
+              <select value={effectiveProjectId} onChange={(e) => setSelectedProjectId(e.target.value)} className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-800 outline-none focus:border-sky-500 focus:ring-4 focus:ring-sky-100">
+                <option value="">No project selected</option>
+                {projects.map((p) => <option key={p.id} value={p.id}>{p.name} — {p.clientName}</option>)}
+              </select>
+            </label>
             <form onSubmit={handleAnalyze} className="space-y-3">
               <textarea
                 rows={13}
@@ -110,7 +246,7 @@ export default function ContractsPage() {
                 {isAnalyzing ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <FileText className="h-4 w-4" />}
                 {isAnalyzing ? "Analyzing contract…" : "Analyze agreement"}
               </button>
-              <p className="text-[11px] text-slate-400">At least 80 characters. Review the extracted details against the original contract.</p>
+              <p className="text-[11px] text-slate-400">At least 80 characters. Uses the existing server-side intelligence endpoint. Extraction may be incomplete; verify against the original contract.</p>
             </form>
             {error && <p role="alert" className="flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs leading-5 text-rose-800"><AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />{error}</p>}
           </section>
@@ -120,46 +256,78 @@ export default function ContractsPage() {
               <div className="flex min-h-[300px] flex-col items-center justify-center text-center">
                 <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-sky-50 text-sky-700"><FileText className="h-5 w-5" /></div>
                 <h2 className="text-base font-semibold text-slate-900">Your contract review will appear here</h2>
-                <p className="mt-1 max-w-md text-sm leading-6 text-slate-500">PayMind will extract available terms and show evidence-backed issues after you submit the agreement.</p>
+                <p className="mt-1 max-w-md text-sm leading-6 text-slate-500">PayMind will extract available terms, label explicit/inferred/missing fields, and show evidence-backed findings after you submit the agreement.</p>
               </div>
             ) : (
               <div className="space-y-5">
                 <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-4">
                   <div>
                     <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Contract risk review</p>
-                    <h2 className="mt-1 text-lg font-bold capitalize text-slate-950">{analysisResult.riskLevel} risk · {analysisResult.riskScore}/100</h2>
-                    <p className="mt-1 text-xs text-slate-500">{analysisResult.analysisMode}</p>
+                    <h2 className="mt-1 text-lg font-bold capitalize text-slate-950">{analysisResult.riskLevel || "unknown"} risk · {analysisResult.riskScore ?? "—"}/100</h2>
+                    <p className="mt-1 text-xs text-slate-500">{analysisResult.analysisMode || "Analysis completed"}</p>
                   </div>
-                  <span className={`rounded-full border px-3 py-1 text-xs font-semibold capitalize ${riskStyles}`}>{analysisResult.riskLevel} risk</span>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {selectedProject && <button type="button" onClick={saveToProject} className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50">Save findings to project</button>}
+                    <span className={`rounded-full border px-3 py-1 text-xs font-semibold capitalize ${riskStyles}`}>{analysisResult.riskLevel || "unknown"} risk</span>
+                  </div>
                 </div>
 
+                {missingInformation.length > 0 && (
+                  <div className="rounded-xl border border-amber-200 bg-amber-50 p-3">
+                    <p className="text-xs font-semibold text-amber-900">Missing or unclear information ({missingInformation.length})</p>
+                    <p className="mt-1 text-xs leading-5 text-amber-900">{missingInformation.join(" · ")}</p>
+                  </div>
+                )}
+
                 <div>
-                  <h3 className="mb-3 text-sm font-semibold text-slate-900">Extracted terms</h3>
-                  <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
-                    {[
-                      ["Client", analysisResult.terms.clientName || "Not identified"],
-                      ["Amount", analysisResult.terms.totalAmount ? `${analysisResult.terms.currency || "Currency not identified"} ${analysisResult.terms.totalAmount}` : "Not identified"],
-                      ["Deadline", analysisResult.terms.deadline || "Not identified"],
-                      ["Payment terms", analysisResult.terms.paymentTerms || "Not identified"],
-                      ["Revision limit", analysisResult.terms.revisionLimit || "Not identified"],
-                      ["Governing law", analysisResult.terms.governingLaw || "Not identified"],
-                    ].map(([label, value]) => (
-                      <div key={label} className="rounded-xl bg-slate-50 p-3">
-                        <p className="text-[11px] font-medium text-slate-500">{label}</p>
-                        <p className="mt-1 line-clamp-3 text-xs font-semibold leading-5 text-slate-800">{value}</p>
+                  <div className="mb-3 flex items-center justify-between gap-2">
+                    <h3 className="text-sm font-semibold text-slate-900">Extracted terms</h3>
+                    <p className="text-[11px] text-slate-500">Explicit, inferred, or missing. Edit values if extraction is wrong.</p>
+                  </div>
+                  <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                    {termRows.map(([field, label, term]) => (
+                      <div key={field} className="rounded-xl bg-slate-50 p-3">
+                        <div className="flex items-start justify-between gap-2">
+                          <p className="text-[11px] font-medium text-slate-500">{label}</p>
+                          <span className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${statusTone(term)}`}>{term.userEdited ? "edited" : term.status || "missing"}{term.confidence ? ` · ${term.confidence}` : ""}</span>
+                        </div>
+                        {editingField === field ? (
+                          <div className="mt-2 space-y-2">
+                            <input value={editValue} onChange={(e) => setEditValue(e.target.value)} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs text-slate-800" />
+                            <div className="flex gap-2">
+                              <button type="button" onClick={saveEdit} className="rounded-lg bg-sky-700 px-2.5 py-1.5 text-[11px] font-semibold text-white">Save</button>
+                              <button type="button" onClick={() => setEditingField(null)} className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-[11px] font-semibold text-slate-700">Cancel</button>
+                            </div>
+                          </div>
+                        ) : (
+                          <>
+                            <p className="mt-1 line-clamp-4 text-xs font-semibold leading-5 text-slate-800">{termLabel(term)}</p>
+                            {term.evidence && <p className="mt-1 line-clamp-2 text-[11px] italic text-slate-500">Evidence: “{term.evidence}”</p>}
+                            <button type="button" onClick={() => startEdit(field, term)} className="mt-2 inline-flex items-center gap-1 text-[11px] font-semibold text-sky-800 hover:text-sky-900"><PencilLine className="h-3 w-3" /> Edit value</button>
+                          </>
+                        )}
                       </div>
                     ))}
                   </div>
                 </div>
 
+                {(Array.isArray(terms.deliverables) && terms.deliverables.length > 0) && (
+                  <div>
+                    <h3 className="mb-2 text-sm font-semibold text-slate-900">Deliverables / scope signals</h3>
+                    <ul className="space-y-1 rounded-xl bg-slate-50 p-3 text-xs text-slate-700">
+                      {terms.deliverables.map((d, i) => <li key={`${d}-${i}`}>• {d}</li>)}
+                    </ul>
+                  </div>
+                )}
+
                 <div>
                   <div className="mb-3 flex items-center justify-between gap-2">
                     <h3 className="text-sm font-semibold text-slate-900">Findings and suggested actions</h3>
-                    <span className="text-xs text-slate-500">{analysisResult.findings.length} found</span>
+                    <span className="text-xs text-slate-500">{analysisResult.findings?.length || 0} found</span>
                   </div>
-                  {analysisResult.findings.length ? (
+                  {(analysisResult.findings?.length || 0) > 0 ? (
                     <div className="space-y-3">
-                      {analysisResult.findings.map((finding) => (
+                      {analysisResult.findings!.map((finding) => (
                         <article key={finding.id} className="rounded-xl border border-slate-200 p-4">
                           <div className="flex flex-wrap items-center gap-2">
                             <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${finding.severity === "high" ? "bg-rose-50 text-rose-800" : finding.severity === "medium" ? "bg-amber-50 text-amber-800" : "bg-slate-100 text-slate-700"}`}>{finding.severity}</span>
@@ -176,7 +344,9 @@ export default function ContractsPage() {
                   )}
                 </div>
 
-                <p className="rounded-xl bg-amber-50 p-3 text-xs leading-5 text-amber-900">{analysisResult.extractionWarning} {analysisResult.disclaimer}</p>
+                <p className="rounded-xl bg-amber-50 p-3 text-xs leading-5 text-amber-900">
+                  {analysisResult.extractionWarning || "Extraction can be incomplete. Verify important amounts, dates, deliverables, and clauses against the original agreement."} {analysisResult.disclaimer || "These findings are decision support, not legal advice."}
+                </p>
               </div>
             )}
           </section>

@@ -103,10 +103,39 @@ export function ReminderScheduler({ accountKey }: { accountKey: string }) {
           role?: ReminderRole;
           authenticated?: boolean;
         };
-        isAuthenticated = result.authenticated === true;
+        const authenticated = result.authenticated === true;
+        isAuthenticated = authenticated;
         serverRole = result.role === "client" ? "client" : result.role === "seller" ? "seller" : null;
-        sourceMilestones = result.milestones ?? [];
-        sourceProjects = result.projects ?? [];
+        if (authenticated) {
+          // Authenticated Supabase accounts use server-backed milestone reminders.
+          sourceMilestones = result.milestones ?? [];
+          sourceProjects = result.projects ?? [];
+        } else {
+          // Demo/local workspace fallback: use browser-local project milestones.
+          try {
+            const raw = window.localStorage.getItem("paymind.demo-workspace.v1");
+            if (raw) {
+              const workspace = JSON.parse(raw) as { projects?: Array<{ id: string; name: string; milestones?: Array<{ id: string; title: string; dueDate?: string; status?: string }> }> };
+              sourceProjects = (workspace.projects ?? []).map((p) => ({ id: p.id, title: p.name }));
+              sourceMilestones = (workspace.projects ?? []).flatMap((p) =>
+                (p.milestones ?? []).map((m) => ({
+                  id: m.id,
+                  project_id: p.id,
+                  title: m.title,
+                  due_date: m.dueDate || null,
+                  status: m.status || "pending",
+                })),
+              );
+              serverRole = (JSON.parse(raw) as { view?: string }).view === "client" ? "client" : "seller";
+            } else {
+              sourceMilestones = result.milestones ?? [];
+              sourceProjects = result.projects ?? [];
+            }
+          } catch {
+            sourceMilestones = result.milestones ?? [];
+            sourceProjects = result.projects ?? [];
+          }
+        }
         checkReminders();
       } catch {
         // The last available local demo deadlines remain usable if the API is offline.

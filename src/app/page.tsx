@@ -1,337 +1,138 @@
+"use client";
+
 import Link from "next/link";
-import {
-  FolderGit2,
-  Clock,
-  ArrowRight,
-  ExternalLink,
-  Eye,
-  CheckCircle2,
-  Lock,
-} from "lucide-react";
-import { MOCK_PROJECTS, MOCK_PREVIEW_SESSIONS, MOCK_MILESTONES } from "@/lib/supabase/mock-data";
+import { ArrowRight, CalendarClock, CheckCircle2, Clock3, FolderGit2, TriangleAlert } from "lucide-react";
+import { DemoModeBanner } from "@/components/workspace/DemoModeBanner";
+import { WorkspaceCalendar } from "@/components/workspace/WorkspaceCalendar";
+import { computeWorkspaceSummary } from "@/lib/workspace/workspace-insights";
+import { useDemoWorkspace } from "@/lib/workspace/use-demo-workspace";
+import { visibleProjects } from "@/lib/workspace/workspace-store";
 import { formatCurrency } from "@/lib/utils";
 
 export default function OverviewPage() {
-  const activeSession = MOCK_PREVIEW_SESSIONS[0];
-  const pendingMilestones = MOCK_MILESTONES.filter((m) => m.status !== "paid");
+  const workspace = useDemoWorkspace();
+  const projects = visibleProjects(workspace);
+  const summary = computeWorkspaceSummary(workspace);
+  const view = workspace.view;
+  const receivedLabel = view === "client" ? "Payments sent" : "Payments received";
+  const receivedHint = view === "client"
+    ? "Demo records marked as sent in this browser"
+    : "Demo records marked as received in this browser";
+
+  const cards = [
+    {
+      label: "Active projects",
+      value: String(summary.activeProjects),
+      hint: `${projects.length} visible in ${view === "client" ? "client" : "merchant"} view`,
+      icon: FolderGit2,
+      tone: "text-sky-700 bg-sky-50",
+    },
+    {
+      label: "Upcoming payments",
+      value: formatCurrency(summary.upcomingPaymentsAmount, summary.currency),
+      hint: `${summary.upcomingPaymentsCount} upcoming due item${summary.upcomingPaymentsCount === 1 ? "" : "s"}`,
+      icon: Clock3,
+      tone: "text-amber-700 bg-amber-50",
+    },
+    {
+      label: "Overdue payments",
+      value: formatCurrency(summary.overduePaymentsAmount, summary.currency),
+      hint: `${summary.overduePaymentsCount} overdue item${summary.overduePaymentsCount === 1 ? "" : "s"}`,
+      icon: TriangleAlert,
+      tone: "text-rose-700 bg-rose-50",
+    },
+    {
+      label: receivedLabel,
+      value: formatCurrency(summary.paymentsReceivedAmount, summary.currency),
+      hint: `${summary.paymentsReceivedCount} demo record${summary.paymentsReceivedCount === 1 ? "" : "s"} · ${receivedHint}`,
+      icon: CheckCircle2,
+      tone: view === "client" ? "text-rose-700 bg-rose-50" : "text-emerald-700 bg-emerald-50",
+    },
+  ];
 
   return (
     <div className="space-y-6">
-      {/* Top Context & Status */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <div className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-xl font-bold tracking-tight text-slate-950">
-              Protection &amp; Delivery Overview
-            </h1>
-            <span className="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800">
-              Sample data
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="text-xl font-bold tracking-tight text-slate-950">Overview</h1>
+            <span className="rounded-full border border-sky-200 bg-sky-50 px-2.5 py-0.5 text-[11px] font-semibold text-sky-800">
+              {view === "client" ? "Client view" : "Merchant view"}
             </span>
           </div>
-          <p className="mt-1 text-xs text-slate-500">
-            Review project progress, client deliverables, and payment activity in one simplified workspace.
+          <p className="mt-1 text-sm text-slate-500">
+            Shared project calendar and workspace summary calculated from your demo project data.
           </p>
         </div>
-
-        <div className="flex items-center gap-2">
-          <Link
-            href="/projects"
-            className="flex items-center gap-1.5 rounded-xl bg-sky-700 px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-sky-800"
-          >
-            <span>Manage Deliverables</span>
-            <ArrowRight className="h-3.5 w-3.5" />
+        <div className="flex flex-wrap items-center gap-2">
+          <Link href="/projects" className="inline-flex items-center gap-1.5 rounded-xl bg-sky-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-sky-800">
+            Manage projects <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+          <Link href="/settings#workspace-view" className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+            Change view
           </Link>
         </div>
       </div>
 
-      {/* 3 Focused Operational Metrics */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        {/* Metric 1 */}
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <div className="flex items-center justify-between text-xs text-slate-500">
-            <span className="font-medium">Active Projects</span>
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-sky-50 text-sky-700">
-              <FolderGit2 className="h-4 w-4" />
-            </span>
-          </div>
-          <p className="mt-2 text-2xl font-bold text-slate-900">2</p>
-          <p className="mt-1 text-[11px] text-slate-500">
-            1 in client review &bull; 1 active
-          </p>
-        </div>
+      <DemoModeBanner view={view} />
 
-        {/* Metric 2 */}
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <div className="flex items-center justify-between text-xs text-slate-500">
-            <span className="font-medium">Awaiting Payment</span>
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-50 text-amber-700">
-              <Clock className="h-4 w-4" />
-            </span>
-          </div>
-          <p className="mt-2 text-2xl font-bold text-amber-800">
-            {formatCurrency(1200, "USD")}
-          </p>
-          <p className="mt-1 text-[11px] text-slate-500">
-            Milestone 2 awaiting client release
-          </p>
-        </div>
-
-        {/* Metric 3 */}
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <div className="flex items-center justify-between text-xs text-slate-500">
-            <span className="font-medium">Secure Previews</span>
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-sky-50 text-sky-700">
-              <Eye className="h-4 w-4" />
-            </span>
-          </div>
-          <p className="mt-2 text-2xl font-bold text-slate-900">1 Active</p>
-          <p className="mt-1 text-[11px] text-sky-700">
-            Time-limited token &bull; Watermarked
-          </p>
-        </div>
-      </div>
-
-      {/* Client Review Notification Banner */}
-      {activeSession && (
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 rounded-2xl border border-sky-200 bg-sky-50/70 p-5 shadow-sm">
-          <div className="flex items-start gap-3">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-sky-100 text-sky-700">
-              <Eye className="h-4 w-4" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-bold text-sky-950">
-                  Client Review Session Active
-                </span>
-                <span className="rounded-md border border-sky-300 bg-white px-2 py-0.5 text-[10px] font-mono font-semibold text-sky-800">
-                  {activeSession.client_name}
-                </span>
-              </div>
-              <p className="mt-1 text-xs text-slate-600">
-                Milestone 2 deliverable is under active review. The client has access to an isolated, watermarked preview without source code exposure.
-              </p>
-            </div>
-          </div>
-          <div className="flex items-center gap-2 shrink-0">
-            <Link
-              href={`/preview/${activeSession.id}`}
-              className="flex items-center gap-1.5 rounded-xl bg-sky-700 px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-sky-800"
-            >
-              <span>Open Client Preview Portal</span>
-              <ExternalLink className="h-3.5 w-3.5" />
-            </Link>
-          </div>
+      {view === "client" && projects.length === 0 && (
+        <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+          No projects match the selected demo client. Choose a different demo client in Settings or add a project with that client name in Projects.
         </div>
       )}
 
-      {/* Main 2-Column Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Left Column: Active Projects & Payments (2 cols) */}
-        <div className="lg:col-span-2 space-y-6">
-          {/* Active Projects */}
-          <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <div>
-                <h2 className="text-base font-semibold text-slate-900">Active Projects</h2>
-                <p className="text-xs text-slate-500">Delivery progress and contract protection status</p>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {cards.map((card) => {
+          const Icon = card.icon;
+          return (
+            <div key={card.label} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+              <div className="flex items-center justify-between text-xs text-slate-500">
+                <span className="font-medium">{card.label}</span>
+                <span className={`flex h-8 w-8 items-center justify-center rounded-lg ${card.tone}`}><Icon className="h-4 w-4" /></span>
               </div>
-              <Link
-                href="/projects"
-                className="text-xs font-semibold text-sky-700 hover:text-sky-900"
-              >
-                View all &rarr;
-              </Link>
+              <p className="mt-2 text-2xl font-bold text-slate-900">{card.value}</p>
+              <p className="mt-1 text-[11px] leading-5 text-slate-500">{card.hint}</p>
             </div>
-
-            <div className="space-y-3">
-              {MOCK_PROJECTS.map((proj) => (
-                <div
-                  key={proj.id}
-                  className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/70 p-4"
-                >
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <span className="text-xs font-bold text-slate-900">{proj.title}</span>
-                        <span className="rounded border border-slate-200 bg-white px-1.5 py-0.5 font-mono text-[10px] text-slate-600">
-                          {proj.client_name}
-                        </span>
-                      </div>
-                      <p className="mt-0.5 line-clamp-1 text-xs text-slate-500">{proj.description}</p>
-                    </div>
-                    <div className="text-right">
-                      <span className="text-xs font-bold text-slate-900">
-                        {formatCurrency(proj.total_amount, proj.currency)}
-                      </span>
-                      <span className={`block text-[10px] font-semibold uppercase ${
-                        proj.status === "in_review" ? "text-amber-700" : "text-emerald-700"
-                      }`}>
-                        {proj.status.replace("_", " ")}
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Progress bar */}
-                  <div className="space-y-1">
-                    <div className="flex justify-between text-[11px] text-slate-500">
-                      <span>Milestones Completed</span>
-                      <span>{proj.id === "proj_001" ? "1 of 3 (33%)" : "0 of 2 (0%)"}</span>
-                    </div>
-                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200">
-                      <div
-                        className="h-1.5 rounded-full bg-sky-700"
-                        style={{ width: proj.id === "proj_001" ? "33%" : "10%" }}
-                      />
-                    </div>
-                  </div>
-
-                  {/* Action link */}
-                  <div className="flex items-center justify-between border-t border-slate-200/80 pt-2 text-xs">
-                    <span className="text-[11px] text-slate-500">
-                      Protection level: <strong className="capitalize text-slate-700">{proj.protection_level}</strong>
-                    </span>
-                    <Link
-                      href="/projects"
-                      className="flex items-center gap-1 font-semibold text-sky-700 hover:text-sky-900"
-                    >
-                      <span>Manage Milestones</span>
-                      <ArrowRight className="h-3 w-3" />
-                    </Link>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Payments Awaiting Confirmation */}
-          <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <div>
-                <h2 className="text-base font-semibold text-slate-900">Upcoming &amp; Pending Milestones</h2>
-                <p className="text-xs text-slate-500">PayPal Sandbox orders awaiting completion or verification</p>
-              </div>
-              <Link
-                href="/payments"
-                className="text-xs font-semibold text-sky-700 hover:text-sky-900"
-              >
-                Payments Ledger &rarr;
-              </Link>
-            </div>
-
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead className="border-b border-slate-200 bg-slate-50 text-[10px] uppercase tracking-wider text-slate-500">
-                  <tr>
-                    <th className="px-3 py-2.5">Milestone</th>
-                    <th className="px-3 py-2.5">Amount</th>
-                    <th className="px-3 py-2.5">Status</th>
-                    <th className="px-3 py-2.5">PayPal Verification</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {pendingMilestones.map((ms) => (
-                    <tr key={ms.id} className="hover:bg-slate-50">
-                      <td className="px-3 py-3 font-medium text-slate-900">
-                        {ms.title}
-                      </td>
-                      <td className="px-3 py-3 font-semibold text-slate-900">
-                        {formatCurrency(ms.amount, ms.currency)}
-                      </td>
-                      <td className="px-3 py-3">
-                        <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase ${
-                          ms.status === "under_client_review"
-                            ? "bg-amber-50 text-amber-800 border border-amber-200"
-                            : "bg-slate-100 text-slate-600"
-                        }`}>
-                          {ms.status.replace("_", " ")}
-                        </span>
-                      </td>
-                      <td className="px-3 py-3">
-                        {ms.paypal_status === "APPROVED" ? (
-                          <span className="flex items-center gap-1 font-mono text-[11px] font-medium text-amber-800">
-                            <Clock className="h-3 w-3" /> Sandbox Approved
-                          </span>
-                        ) : (
-                          <span className="italic text-[11px] text-slate-400">
-                            Not Created
-                          </span>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-
-        {/* Right Column: Active Client Preview & Audit Stream (1 col) */}
-        <div className="space-y-6">
-          {/* Active Preview Snapshot */}
-          <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <h2 className="text-base font-semibold text-slate-900">Client Preview Controls</h2>
-              <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 font-mono text-[10px] font-semibold text-emerald-800">
-                Active Session
-              </span>
-            </div>
-
-            <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 text-xs">
-              <div className="flex justify-between">
-                <span className="text-slate-500">Client:</span>
-                <span className="font-semibold text-slate-800">{activeSession.client_name}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-slate-500">Deliverable:</span>
-                <span className="font-mono text-[11px] text-slate-700">{activeSession.version}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-slate-500">Watermark:</span>
-                <span className="flex items-center gap-1 font-semibold text-emerald-700">
-                  <CheckCircle2 className="h-3 w-3" /> Dynamic Overlay
-                </span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-slate-500">Source Inspection:</span>
-                <span className="flex items-center gap-1 font-mono text-[11px] text-slate-600">
-                  <Lock className="h-3 w-3" /> Dual-Consent Req.
-                </span>
-              </div>
-              <div className="flex justify-between border-t border-slate-200 pt-2">
-                <span className="text-slate-500">Access Count:</span>
-                <span className="font-mono font-bold text-sky-800">{activeSession.access_count} views</span>
-              </div>
-            </div>
-
-            <div className="space-y-2 pt-1">
-            <Link
-              href={`/preview/${activeSession.id}`}
-              className="flex items-center gap-1.5 rounded-xl bg-sky-700 px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-sky-800"
-            >
-                <Eye className="h-3.5 w-3.5" />
-                <span>Simulate Client Preview</span>
-              </Link>
-            </div>
-          </div>
-
-          {/* Recent Activity Audit Trail */}
-          <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-            <h2 className="text-base font-semibold text-slate-900 border-b border-slate-100 pb-3">Recent Activity</h2>
-            <div className="space-y-3">
-              {activeSession.audit_logs.slice(0, 3).map((log, idx) => (
-                <div key={idx} className="space-y-0.5 border-l-2 border-sky-600 pl-3 text-xs">
-                  <div className="flex items-center justify-between font-mono text-[10px] text-slate-400">
-                    <span>{new Date(log.timestamp).toLocaleDateString()}</span>
-                    <span className="font-semibold uppercase text-slate-600">{log.actor}</span>
-                  </div>
-                  <p className="font-semibold capitalize text-slate-800">{log.action.replace(/_/g, " ")}</p>
-                  <p className="text-[11px] text-slate-500">{log.details}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
+          );
+        })}
       </div>
+
+      <WorkspaceCalendar state={workspace} />
+
+      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+          <div>
+            <h2 className="text-base font-semibold text-slate-900">Projects in this view</h2>
+            <p className="text-xs text-slate-500">Project details, deadlines, and manual payment status are calculated from the shared demo workspace.</p>
+          </div>
+          <Link href="/projects" className="text-xs font-semibold text-sky-700 hover:text-sky-900">Projects &rarr;</Link>
+        </div>
+        <div className="mt-4 space-y-3">
+          {projects.length === 0 ? (
+            <p className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-4 text-sm text-slate-500">
+              No projects yet. Add a custom project in Projects to populate the calendar and summaries.
+            </p>
+          ) : projects.map((project) => (
+            <div key={project.id} className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-sm font-semibold text-slate-900">{project.name}</span>
+                    <span className="rounded border border-slate-200 bg-white px-1.5 py-0.5 text-[10px] font-semibold text-slate-600">{project.status.replace("_", " ")}</span>
+                    {project.isDemo && <span className="rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800">Demo</span>}
+                  </div>
+                  <p className="mt-1 text-xs text-slate-500">{project.clientName}{project.companyName ? ` · ${project.companyName}` : ""}</p>
+                </div>
+                <div className="text-xs text-slate-600 sm:text-right">
+                  <div className="font-semibold text-slate-900">{formatCurrency(project.totalAmount, project.currency)}</div>
+                  <div className="mt-0.5 inline-flex items-center gap-1"><CalendarClock className="h-3.5 w-3.5" /> Deadline {project.overallDeadline || "Not set"}</div>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
     </div>
   );
 }

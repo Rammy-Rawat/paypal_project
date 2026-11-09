@@ -14,8 +14,8 @@ export async function Header() {
   return (
     <header className="sticky top-0 z-30 flex min-h-[64px] items-center justify-between gap-4 border-b border-slate-200 bg-white/95 px-5 backdrop-blur md:px-8">
       <div className="min-w-0">
-        <h1 className="truncate text-sm font-semibold tracking-tight text-slate-800">Payment &amp; Digital Work Protection</h1>
-        <p className="hidden text-xs text-slate-500 sm:block">A clearer workflow from agreement to delivery</p>
+        <h1 className="truncate text-sm font-semibold tracking-tight text-slate-800">PayMind workspace</h1>
+        <p className="hidden text-xs text-slate-500 sm:block">Projects, calendar dates, and demo records</p>
       </div>
 
       <div className="flex shrink-0 items-center gap-2 sm:gap-3">
@@ -26,7 +26,7 @@ export async function Header() {
         </div>
         <Link href="/projects" className="inline-flex items-center gap-1.5 rounded-lg bg-sky-700 px-3 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-sky-800">
           <Plus className="h-3.5 w-3.5" />
-          <span>New client preview</span>
+          <span>Projects</span>
         </Link>
       </div>
       <ReminderScheduler accountKey={accountKey} />

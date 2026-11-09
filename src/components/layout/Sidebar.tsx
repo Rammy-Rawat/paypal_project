@@ -8,7 +8,6 @@ import {
   FileCheck2,
   FolderGit2,
   CreditCard,
-  LineChart,
   Settings,
   Shield,
   ExternalLink,
@@ -16,13 +15,12 @@ import {
   ChevronRight,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { MOCK_USER_PROFILE } from "@/lib/supabase/mock-data";
+import { useDemoWorkspace } from "@/lib/workspace/use-demo-workspace";
 
 const navItems = [
   { name: "Overview", href: "/", icon: LayoutDashboard },
-  { name: "Contracts & Agreements", href: "/contracts", icon: FileCheck2 },
-  { name: "Projects & Client Review", href: "/projects", icon: FolderGit2 },
-  { name: "Financial Intelligence", href: "/intelligence", icon: LineChart },
+  { name: "Contracts", href: "/contracts", icon: FileCheck2 },
+  { name: "Projects", href: "/projects", icon: FolderGit2 },
   { name: "Payments", href: "/payments", icon: CreditCard },
   { name: "Settings", href: "/settings", icon: Settings },
 ];
@@ -30,6 +28,7 @@ const navItems = [
 export function Sidebar() {
   const pathname = usePathname();
   const [collapsed, setCollapsed] = useState(false);
+  const workspace = useDemoWorkspace();
 
   return (
     <aside
@@ -50,7 +49,9 @@ export function Sidebar() {
                   <span className="text-base font-bold tracking-tight text-slate-950">PayMind</span>
                   <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-500">Demo</span>
                 </span>
-                <span className="block truncate text-[11px] text-slate-500">Freelancer Protection</span>
+                <span className="block truncate text-[11px] text-slate-500">
+                  {workspace.view === "client" ? "Client view" : "Merchant view"}
+                </span>
               </span>
             )}
           </Link>
@@ -100,25 +101,21 @@ export function Sidebar() {
 
       <div className={cn("border-t border-slate-100", collapsed ? "flex justify-center p-3" : "p-4")}>
         {collapsed ? (
-          <Link href="/settings" title={`${MOCK_USER_PROFILE.full_name ?? "User"} · Settings`} className="flex h-10 w-10 items-center justify-center rounded-full bg-slate-100 text-sm font-semibold text-slate-700">
-            {(MOCK_USER_PROFILE.full_name ?? "User").split(" ").map((part) => part.charAt(0)).slice(0, 2).join("")}
+          <Link href="/settings" title="Settings" className="flex h-10 w-10 items-center justify-center rounded-full bg-slate-100 text-sm font-semibold text-slate-700">
+            {workspace.view === "client" ? "C" : "M"}
           </Link>
         ) : (
-          <>
-            <div className="mb-2 flex items-center justify-between">
-              <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">Freelancer context</span>
-              <span className="rounded-md bg-emerald-50 px-1.5 py-1 font-mono text-[10px] font-medium text-emerald-700">GST LUT 0%</span>
+          <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 p-3">
+            <div className="min-w-0">
+              <p className="truncate text-xs font-semibold text-slate-800">
+                {workspace.view === "client" ? "Client workspace view" : "Merchant workspace view"}
+              </p>
+              <p className="truncate text-[11px] text-slate-500">Demo view setting · change in Settings</p>
             </div>
-            <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 p-3">
-              <div className="min-w-0">
-                <p className="truncate text-xs font-semibold text-slate-800">{MOCK_USER_PROFILE.full_name}</p>
-                <p className="truncate text-[11px] text-slate-500">{MOCK_USER_PROFILE.business_name}</p>
-              </div>
-              <Link href="/settings" title="Settings" className="rounded-md p-1.5 text-slate-400 hover:bg-white hover:text-sky-700">
-                <ExternalLink className="h-3.5 w-3.5" />
-              </Link>
-            </div>
-          </>
+            <Link href="/settings" title="Settings" className="rounded-md p-1.5 text-slate-400 hover:bg-white hover:text-sky-700">
+              <ExternalLink className="h-3.5 w-3.5" />
+            </Link>
+          </div>
         )}
       </div>
     </aside>

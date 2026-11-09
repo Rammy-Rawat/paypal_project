@@ -251,112 +251,119 @@ export async function verifyPreviewSessionServer(
       };
     }
 
-    if (!data) {
+    if (data) {
+      // Check revocation
+      if (data.status === "revoked") {
+        return {
+          authorized: false,
+          status: "SESSION_REVOKED",
+          error: "This preview session has been revoked by the seller. Client access terminated.",
+        };
+      }
+
+      // Check expiration
+      if (new Date(data.expires_at).getTime() < Date.now() || data.status === "expired") {
+        await admin
+          .from("preview_sessions")
+          .update({ status: "expired" })
+          .eq("id", sessionId);
+        return {
+          authorized: false,
+          status: "SESSION_EXPIRED",
+          error: "This preview session has expired. Request a new preview link from the seller.",
+        };
+      }
+
+      // Verify token hash — timing-safe
+      const storedHash: string = data.token_hash ?? data.session_token ?? "";
+      const tokenValid = storedHash.startsWith("tok_sec_")
+        ? // Legacy: raw token stored (old schema before migration 005)
+          storedHash === token.trim()
+        : verifyTokenHash(token.trim(), storedHash);
+
+      if (!tokenValid) {
+        return {
+          authorized: false,
+          status: "TOKEN_MISMATCH",
+          error:
+            "Invalid or missing preview session token. You are not authorized to view this preview without a valid secret link.",
+        };
+      }
+
+      // Fetch audit logs separately
+      let auditLogs: PreviewSession["audit_logs"] = [];
+      try {
+        const { data: logRows } = await admin
+          .from("preview_audit_logs")
+          .select("created_at, action, actor, actor_name, details")
+          .eq("session_id", sessionId)
+          .order("created_at", { ascending: true });
+        if (logRows && logRows.length > 0) {
+          auditLogs = logRows.map((r) => ({
+            timestamp: r.created_at,
+            action: r.action,
+            actor: r.actor as "seller" | "client" | "system",
+            actor_name: r.actor_name,
+            details: r.details || "",
+          }));
+        }
+      } catch {
+        // Audit logs unavailable; non-fatal
+      }
+
+      // Increment access count
+      const newCount = (data.access_count || 0) + 1;
+      await admin
+        .from("preview_sessions")
+        .update({ access_count: newCount, last_accessed_at: new Date().toISOString() })
+        .eq("id", sessionId);
+
+      await admin.from("preview_audit_logs").insert({
+        session_id: sessionId,
+        action: "SESSION_ACCESSED",
+        actor: "client",
+        actor_name: data.client_name,
+        details: `View #${newCount}`,
+      });
+
+      const session: PreviewSession = {
+        id: data.id,
+        project_id: data.project_id,
+        milestone_id: data.milestone_id ?? undefined,
+        project_title: data.preview_content?.title || "Project Deliverable",
+        version: "v1.0.0",
+        seller_id: data.seller_id || "seller",
+        seller_name: "Seller",
+        client_name: data.client_name,
+        client_email: data.client_email,
+        session_token: "", // never expose raw token; use empty string
+        status: data.status,
+        created_at: data.created_at,
+        expires_at: data.expires_at,
+        access_count: newCount,
+        allowed_parts: data.allowed_parts,
+        watermark_text: data.watermark_text,
+        preview_content: data.preview_content,
+        source_inspection: data.source_inspection,
+        demonstration: data.demonstration,
+        audit_logs: auditLogs,
+      };
+
+      return { authorized: true, status: "VALID", session: stripTokenFields(session) };
+    }
+
+    // Supabase has no matching record.
+    // Demo mode only: allow local JSON fallback for demo/local preview sessions that were
+    // not persisted to Supabase (e.g. non-UUID local demo project IDs, unauthenticated demo
+    // creation, or Supabase insert failure). This never bypasses token verification and is
+    // disabled outside non-production demo mode.
+    if (!IS_DEMO_MODE) {
       return {
         authorized: false,
         status: "SESSION_NOT_FOUND",
         error: "This preview session does not exist. The link may be incorrect or the session was deleted.",
       };
     }
-
-    // Check revocation
-    if (data.status === "revoked") {
-      return {
-        authorized: false,
-        status: "SESSION_REVOKED",
-        error: "This preview session has been revoked by the seller. Client access terminated.",
-      };
-    }
-
-    // Check expiration
-    if (new Date(data.expires_at).getTime() < Date.now() || data.status === "expired") {
-      await admin
-        .from("preview_sessions")
-        .update({ status: "expired" })
-        .eq("id", sessionId);
-      return {
-        authorized: false,
-        status: "SESSION_EXPIRED",
-        error: "This preview session has expired. Request a new preview link from the seller.",
-      };
-    }
-
-    // Verify token hash — timing-safe
-    const storedHash: string = data.token_hash ?? data.session_token ?? "";
-    const tokenValid = storedHash.startsWith("tok_sec_")
-      ? // Legacy: raw token stored (old schema before migration 005)
-        storedHash === token.trim()
-      : verifyTokenHash(token.trim(), storedHash);
-
-    if (!tokenValid) {
-      return {
-        authorized: false,
-        status: "TOKEN_MISMATCH",
-        error:
-          "Invalid or missing preview session token. You are not authorized to view this preview without a valid secret link.",
-      };
-    }
-
-    // Fetch audit logs separately
-    let auditLogs: PreviewSession["audit_logs"] = [];
-    try {
-      const { data: logRows } = await admin
-        .from("preview_audit_logs")
-        .select("created_at, action, actor, actor_name, details")
-        .eq("session_id", sessionId)
-        .order("created_at", { ascending: true });
-      if (logRows && logRows.length > 0) {
-        auditLogs = logRows.map((r) => ({
-          timestamp: r.created_at,
-          action: r.action,
-          actor: r.actor as "seller" | "client" | "system",
-          actor_name: r.actor_name,
-          details: r.details || "",
-        }));
-      }
-    } catch {
-      // Audit logs unavailable; non-fatal
-    }
-
-    // Increment access count
-    const newCount = (data.access_count || 0) + 1;
-    await admin
-      .from("preview_sessions")
-      .update({ access_count: newCount, last_accessed_at: new Date().toISOString() })
-      .eq("id", sessionId);
-
-    await admin.from("preview_audit_logs").insert({
-      session_id: sessionId,
-      action: "SESSION_ACCESSED",
-      actor: "client",
-      actor_name: data.client_name,
-      details: `View #${newCount}`,
-    });
-
-    const session: PreviewSession = {
-      id: data.id,
-      project_id: data.project_id,
-      milestone_id: data.milestone_id ?? undefined,
-      project_title: data.preview_content?.title || "Project Deliverable",
-      version: "v1.0.0",
-      seller_id: data.seller_id || "seller",
-      seller_name: "Seller",
-      client_name: data.client_name,
-      client_email: data.client_email,
-      session_token: "", // never expose raw token; use empty string
-      status: data.status,
-      created_at: data.created_at,
-      expires_at: data.expires_at,
-      access_count: newCount,
-      allowed_parts: data.allowed_parts,
-      watermark_text: data.watermark_text,
-      preview_content: data.preview_content,
-      source_inspection: data.source_inspection,
-      demonstration: data.demonstration,
-      audit_logs: auditLogs,
-    };
-
-    return { authorized: true, status: "VALID", session: stripTokenFields(session) };
   }
 
   // --- Demo/local fallback (only in demo mode) ---

@@ -287,5 +287,249 @@
         "details": "Created cryptographically signed preview session for Vanguard Global Tech (Expires: 2026-11-10T21:59:16.034Z)."
       }
     ]
+  },
+  {
+    "id": "prev_session_mw8zt05c_dd4a61",
+    "project_id": "proj_6_36vf00",
+    "project_title": "main website",
+    "version": "demo",
+    "seller_id": "demo_seller_001",
+    "seller_name": "Demo Seller (PayMind)",
+    "client_name": "rr",
+    "client_email": "w@gmail.com",
+    "session_token": "",
+    "status": "active",
+    "created_at": "2026-11-09T08:21:54.048Z",
+    "expires_at": "2026-11-11T08:21:54.048Z",
+    "access_count": 0,
+    "allowed_parts": {
+      "interactive_preview": true,
+      "documentation": true,
+      "source_inspection_requestable": false
+    },
+    "watermark_text": "RR • REF: proj_6_36vf00 • ID: prev_session_mw8zt05c_dd4a61 • PAYMIND ZERO-TRUST DELIVERY",
+    "preview_content": {
+      "type": "web_app",
+      "title": "html",
+      "description": "Interactive client demonstration build. Isolated execution.",
+      "entry_html": "<div style=\"padding:24px; font-family:sans-serif; background:#f8fafc; color:#0f172a; border-radius:8px; border:1px solid #e2e8f0;\">\n          <h3 style=\"margin-top:0; color:#0369a1;\">Deliverable Build: html</h3>\n          <p>Running in an isolated sandbox iframe without host filesystem or credential access.</p>\n        </div>"
+    },
+    "source_inspection": {
+      "enabled": false,
+      "seller_authorized": false,
+      "client_accepted_terms": false,
+      "terms_text": "Mutual Source-Code Inspection Agreement: The client agrees that source code viewed in this portal is proprietary intellectual property of the seller provided strictly for functional verification. Viewing code does not convey copyright or license ownership until milestone payment and final contractual handover are complete."
+    },
+    "demonstration": {
+      "id": "demo_mw8zt05e",
+      "summary": "Milestone demonstration checklist.",
+      "seller_confirmed": true,
+      "seller_confirmed_at": "2026-11-09T08:21:54.048Z",
+      "client_confirmed": false,
+      "requirements": [
+        {
+          "id": "REQ-01",
+          "title": "Core functional deliverable execution in isolated preview",
+          "status": "pending"
+        },
+        {
+          "id": "REQ-02",
+          "title": "Visual acceptance criteria & user workflow inspection",
+          "status": "pending"
+        }
+      ]
+    },
+    "audit_logs": [
+      {
+        "timestamp": "2026-11-09T08:21:54.048Z",
+        "action": "PREVIEW_SESSION_CREATED",
+        "actor": "seller",
+        "actor_name": "Demo Seller (PayMind)",
+        "details": "Created cryptographically signed preview session for rr (Expires: 2026-11-11T08:21:54.048Z)."
+      }
+    ]
+  },
+  {
+    "id": "prev_session_mw96l0tu_c7e1a5",
+    "project_id": "proj_6_36vf00",
+    "project_title": "main website",
+    "version": "demo",
+    "seller_id": "demo_seller_001",
+    "seller_name": "Demo Seller (PayMind)",
+    "client_name": "rr",
+    "client_email": "w@gmail.com",
+    "session_token": "",
+    "status": "active",
+    "created_at": "2026-11-09T11:31:38.994Z",
+    "expires_at": "2026-11-11T11:31:38.994Z",
+    "access_count": 0,
+    "allowed_parts": {
+      "interactive_preview": true,
+      "documentation": true,
+      "source_inspection_requestable": false
+    },
+    "watermark_text": "RR • REF: proj_6_36vf00 • ID: prev_session_mw96l0tu_c7e1a5 • PAYMIND ZERO-TRUST DELIVERY",
+    "preview_content": {
+      "type": "web_app",
+      "title": "html",
+      "description": "Interactive client demonstration build. Isolated execution.",
+      "entry_html": "<div style=\"padding:24px; font-family:sans-serif; background:#f8fafc; color:#0f172a; border-radius:8px; border:1px solid #e2e8f0;\">\n          <h3 style=\"margin-top:0; color:#0369a1;\">Deliverable Build: html</h3>\n          <p>Running in an isolated sandbox iframe without host filesystem or credential access.</p>\n        </div>"
+    },
+    "source_inspection": {
+      "enabled": false,
+      "seller_authorized": false,
+      "client_accepted_terms": false,
+      "terms_text": "Mutual Source-Code Inspection Agreement: The client agrees that source code viewed in this portal is proprietary intellectual property of the seller provided strictly for functional verification. Viewing code does not convey copyright or license ownership until milestone payment and final contractual handover are complete."
+    },
+    "demonstration": {
+      "id": "demo_mw96l0uo",
+      "summary": "Milestone demonstration checklist.",
+      "seller_confirmed": true,
+      "seller_confirmed_at": "2026-11-09T11:31:38.994Z",
+      "client_confirmed": false,
+      "requirements": [
+        {
+          "id": "REQ-01",
+          "title": "Core functional deliverable execution in isolated preview",
+          "status": "pending"
+        },
+        {
+          "id": "REQ-02",
+          "title": "Visual acceptance criteria & user workflow inspection",
+          "status": "pending"
+        }
+      ]
+    },
+    "audit_logs": [
+      {
+        "timestamp": "2026-11-09T11:31:38.994Z",
+        "action": "PREVIEW_SESSION_CREATED",
+        "actor": "seller",
+        "actor_name": "Demo Seller (PayMind)",
+        "details": "Created cryptographically signed preview session for rr (Expires: 2026-11-11T11:31:38.994Z)."
+      }
+    ]
+  },
+  {
+    "id": "prev_session_mw96l6d7_67145e",
+    "project_id": "proj_6_36vf00",
+    "project_title": "main website",
+    "version": "demo",
+    "seller_id": "demo_seller_001",
+    "seller_name": "Demo Seller (PayMind)",
+    "client_name": "rr",
+    "client_email": "w@gmail.com",
+    "session_token": "",
+    "status": "active",
+    "created_at": "2026-11-09T11:31:46.171Z",
+    "expires_at": "2026-11-11T11:31:46.171Z",
+    "access_count": 0,
+    "allowed_parts": {
+      "interactive_preview": true,
+      "documentation": true,
+      "source_inspection_requestable": false
+    },
+    "watermark_text": "RR • REF: proj_6_36vf00 • ID: prev_session_mw96l6d7_67145e • PAYMIND ZERO-TRUST DELIVERY",
+    "preview_content": {
+      "type": "web_app",
+      "title": "html",
+      "description": "Interactive client demonstration build. Isolated execution.",
+      "entry_html": "<div style=\"padding:24px; font-family:sans-serif; background:#f8fafc; color:#0f172a; border-radius:8px; border:1px solid #e2e8f0;\">\n          <h3 style=\"margin-top:0; color:#0369a1;\">Deliverable Build: html</h3>\n          <p>Running in an isolated sandbox iframe without host filesystem or credential access.</p>\n        </div>"
+    },
+    "source_inspection": {
+      "enabled": false,
+      "seller_authorized": false,
+      "client_accepted_terms": false,
+      "terms_text": "Mutual Source-Code Inspection Agreement: The client agrees that source code viewed in this portal is proprietary intellectual property of the seller provided strictly for functional verification. Viewing code does not convey copyright or license ownership until milestone payment and final contractual handover are complete."
+    },
+    "demonstration": {
+      "id": "demo_mw96l6d7",
+      "summary": "Milestone demonstration checklist.",
+      "seller_confirmed": true,
+      "seller_confirmed_at": "2026-11-09T11:31:46.171Z",
+      "client_confirmed": false,
+      "requirements": [
+        {
+          "id": "REQ-01",
+          "title": "Core functional deliverable execution in isolated preview",
+          "status": "pending"
+        },
+        {
+          "id": "REQ-02",
+          "title": "Visual acceptance criteria & user workflow inspection",
+          "status": "pending"
+        }
+      ]
+    },
+    "audit_logs": [
+      {
+        "timestamp": "2026-11-09T11:31:46.171Z",
+        "action": "PREVIEW_SESSION_CREATED",
+        "actor": "seller",
+        "actor_name": "Demo Seller (PayMind)",
+        "details": "Created cryptographically signed preview session for rr (Expires: 2026-11-11T11:31:46.171Z)."
+      }
+    ]
+  },
+  {
+    "id": "prev_session_mw96l708_cd6c20",
+    "project_id": "proj_6_36vf00",
+    "project_title": "main website",
+    "version": "demo",
+    "seller_id": "demo_seller_001",
+    "seller_name": "Demo Seller (PayMind)",
+    "client_name": "rr",
+    "client_email": "w@gmail.com",
+    "session_token": "",
+    "status": "active",
+    "created_at": "2026-11-09T11:31:47.000Z",
+    "expires_at": "2026-11-11T11:31:47.000Z",
+    "access_count": 0,
+    "allowed_parts": {
+      "interactive_preview": true,
+      "documentation": true,
+      "source_inspection_requestable": false
+    },
+    "watermark_text": "RR • REF: proj_6_36vf00 • ID: prev_session_mw96l708_cd6c20 • PAYMIND ZERO-TRUST DELIVERY",
+    "preview_content": {
+      "type": "web_app",
+      "title": "html",
+      "description": "Interactive client demonstration build. Isolated execution.",
+      "entry_html": "<div style=\"padding:24px; font-family:sans-serif; background:#f8fafc; color:#0f172a; border-radius:8px; border:1px solid #e2e8f0;\">\n          <h3 style=\"margin-top:0; color:#0369a1;\">Deliverable Build: html</h3>\n          <p>Running in an isolated sandbox iframe without host filesystem or credential access.</p>\n        </div>"
+    },
+    "source_inspection": {
+      "enabled": false,
+      "seller_authorized": false,
+      "client_accepted_terms": false,
+      "terms_text": "Mutual Source-Code Inspection Agreement: The client agrees that source code viewed in this portal is proprietary intellectual property of the seller provided strictly for functional verification. Viewing code does not convey copyright or license ownership until milestone payment and final contractual handover are complete."
+    },
+    "demonstration": {
+      "id": "demo_mw96l708",
+      "summary": "Milestone demonstration checklist.",
+      "seller_confirmed": true,
+      "seller_confirmed_at": "2026-11-09T11:31:47.000Z",
+      "client_confirmed": false,
+      "requirements": [
+        {
+          "id": "REQ-01",
+          "title": "Core functional deliverable execution in isolated preview",
+          "status": "pending"
+        },
+        {
+          "id": "REQ-02",
+          "title": "Visual acceptance criteria & user workflow inspection",
+          "status": "pending"
+        }
+      ]
+    },
+    "audit_logs": [
+      {
+        "timestamp": "2026-11-09T11:31:47.000Z",
+        "action": "PREVIEW_SESSION_CREATED",
+        "actor": "seller",
+        "actor_name": "Demo Seller (PayMind)",
+        "details": "Created cryptographically signed preview session for rr (Expires: 2026-11-11T11:31:47.000Z)."
+      }
+    ]
   }
 ]

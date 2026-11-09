@@ -8,24 +8,62 @@ export const ContractRequestSchema = z.object({
   projectType: z.string().trim().max(100).optional(),
 });
 
+const TermValueSchema = z.object({
+  value: z.string().nullable().default(null),
+  status: z.enum(["explicit", "inferred", "missing"]).default("missing"),
+  confidence: z.enum(["high", "medium", "low"]).default("low"),
+  evidence: z.string().nullable().default(null),
+  userEdited: z.boolean().optional(),
+});
+
+// Backward-compatible term: accepts old `string|null` values and new structured objects.
+const CompatTerm = z.preprocess((value) => {
+  if (typeof value === "string") return { value, status: "explicit", confidence: "medium", evidence: null };
+  if (value === null || value === undefined) return { value: null, status: "missing", confidence: "low", evidence: null };
+  return value;
+}, TermValueSchema).default({ value: null, status: "missing", confidence: "low", evidence: null });
+
 export const ContractTermsSchema = z.object({
-  clientName: z.string().nullable().default(null),
-  currency: z.string().nullable().default(null),
-  totalAmount: z.string().nullable().default(null),
-  paymentTerms: z.string().nullable().default(null),
+  clientName: CompatTerm,
+  freelancerName: CompatTerm,
+  projectScope: CompatTerm,
+  currency: CompatTerm,
+  totalAmount: CompatTerm,
+  paymentSchedule: CompatTerm,
+  deliveryDeadlines: CompatTerm,
+  revisionLimit: CompatTerm,
+  acceptanceCriteria: CompatTerm,
+  intellectualPropertyTerms: CompatTerm,
+  cancellationTerms: CompatTerm,
+  latePaymentTerms: CompatTerm,
+  disputeResolution: CompatTerm,
+  // Backward-compatible aliases used by older UI consumers.
+  paymentTerms: CompatTerm.optional(),
+  deadline: CompatTerm.optional(),
+  disputeTerms: CompatTerm.optional(),
+  governingLaw: CompatTerm.optional(),
+  deliverables: z.array(z.preprocess((value) => {
+    if (typeof value === "string") return { description: value, status: "explicit", confidence: "medium", evidence: null };
+    return value;
+  }, z.object({
+    description: z.string(),
+    status: z.enum(["explicit", "inferred", "missing"]).default("explicit"),
+    confidence: z.enum(["high", "medium", "low"]).default("medium"),
+    evidence: z.string().nullable().default(null),
+  }))).max(40).default([]),
   milestones: z.array(z.object({
     description: z.string(),
     amount: z.string().nullable().default(null),
+    currency: z.string().nullable().default(null),
     due: z.string().nullable().default(null),
+    status: z.enum(["explicit", "inferred", "missing"]).default("explicit"),
+    confidence: z.enum(["high", "medium", "low"]).default("medium"),
+    evidence: z.string().nullable().default(null),
   })).max(30).default([]),
-  deliverables: z.array(z.string()).max(40).default([]),
-  deadline: z.string().nullable().default(null),
-  revisionLimit: z.string().nullable().default(null),
-  cancellationTerms: z.string().nullable().default(null),
-  intellectualPropertyTerms: z.string().nullable().default(null),
-  disputeTerms: z.string().nullable().default(null),
-  governingLaw: z.string().nullable().default(null),
-  evidence: z.array(z.string()).max(40).default([]),
+  missingInformation: z.array(z.string()).max(40).default([]),
+  evidenceQuotes: z.array(z.string()).max(60).default([]),
+  // Legacy field tolerated.
+  evidence: z.array(z.string()).max(60).optional(),
 });
 
 export const SimulationRequestSchema = z.object({
@@ -50,5 +88,7 @@ export const SimulationRequestSchema = z.object({
   }, "Each scenario's installment percentages must add up to 100.")).min(1).max(6),
 });
 
+export type ContractTermValue = z.infer<typeof TermValueSchema>;
 export type ContractTerms = z.infer<typeof ContractTermsSchema>;
 export type SimulationRequest = z.infer<typeof SimulationRequestSchema>;
+
